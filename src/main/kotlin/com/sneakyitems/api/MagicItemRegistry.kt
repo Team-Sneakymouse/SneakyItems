@@ -100,7 +100,10 @@ object MagicItemRegistry {
         template: ItemStack,
     ): MagicItem? {
         SneakyItemsPlatform.applyOwnerNamespace(pdcNamespace)
-        val data = MagicItems.getMagicItemDataFromItemStack(template) ?: return null
+        // a copy: the lookup returns the cached data of the template stack
+        val data = MagicItems.getMagicItemDataFromItemStack(template)?.clone() ?: return null
+        // a template's max stack size equal to the material's own counts as unset
+        com.sneakyitems.util.itemreader.MaxStackSizeHandler.applyDefault(template, data)
         data.setAttribute(
             com.sneakyitems.util.magicitems.MagicItemData.MagicItemAttribute.MAGIC_ITEM_NAME,
             internalName,

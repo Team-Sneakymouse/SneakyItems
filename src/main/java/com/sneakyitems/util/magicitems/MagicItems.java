@@ -558,14 +558,8 @@ public class MagicItems {
 			case REPAIR_COST -> {
 				if (meta instanceof org.bukkit.inventory.meta.Repairable repairable) repairable.setRepairCost(0);
 			}
-			case CUSTOM_MODEL_DATA -> {
-				org.bukkit.inventory.meta.components.CustomModelDataComponent component = meta.getCustomModelDataComponent();
-				component.setFloats(new ArrayList<>());
-				component.setStrings(new ArrayList<>());
-				component.setFlags(new ArrayList<>());
-				component.setColors(new ArrayList<>());
-				meta.setCustomModelDataComponent(component);
-			}
+			// remove the component: an emptied one is still a component on the stack
+			case CUSTOM_MODEL_DATA -> meta.setCustomModelDataComponent(null);
 			case MAX_STACK_SIZE -> meta.setMaxStackSize(null);
 			case ITEM_MODEL -> meta.setItemModel(null);
 			case TOOLTIP_STYLE -> meta.setTooltipStyle(null);
@@ -712,6 +706,10 @@ public class MagicItems {
 
 				if (section.isBoolean("strict-enchant-level"))
 					magicItem.getMagicItemData().setStrictEnchantLevel(section.getBoolean("strict-enchant-level"));
+
+				// a serialized stack can't tell "max stack size = the material's" from unset
+				if (MaxStackSizeHandler.applyDefault(magicItem.getItemStack(), magicItem.getMagicItemData(), true))
+					definitionVersion = withDefaultMaxStackSize(definitionVersion);
 
 				MagicItemDefinitionVersions.applyToMagicItem(magicItem, definitionVersion);
 				return magicItem;
@@ -972,6 +970,10 @@ public class MagicItems {
 			if (section.isBoolean("strict-enchant-level"))
 				itemData.setStrictEnchantLevel(section.getBoolean("strict-enchant-level"));
 
+			// after the components string, which may set max_stack_size itself
+			if (MaxStackSizeHandler.applyDefault(item, itemData, false))
+				definitionVersion = withDefaultMaxStackSize(definitionVersion);
+
 			MagicItem magicItem = new MagicItem(item, itemData);
 			MagicItemDefinitionVersions.applyToMagicItem(magicItem, definitionVersion);
 			return magicItem;
@@ -979,6 +981,15 @@ public class MagicItems {
 			e.printStackTrace();
 			return null;
 		}
+	}
+
+	/**
+	 * The section fingerprint does not change when the max stack size default is applied, so it is folded into the
+	 * version: without it, copies stamped before the default existed would be skipped by the updater.
+	 */
+	private static long withDefaultMaxStackSize(long definitionVersion) {
+		return MagicItemDefinitionVersions.fingerprintString(
+				definitionVersion + "|default-max-stack-size=" + MaxStackSizeHandler.DEFAULT_MAX_STACK_SIZE);
 	}
 
 }

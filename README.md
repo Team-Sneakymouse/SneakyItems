@@ -26,7 +26,7 @@ down on blocks) are [item rules](#item-rules); the items themselves live in thei
 | `SneakyItemsAPI.carriedCount` / `carries` / `carriedIds` / `refreshCarried`, `com.sneakyitems.events.CarriedItemChangeEvent` | Live index of the magic items a player carries; see [Carried items](#carried-items) |
 | `SneakyItemsAPI.whileCarrying` / `whileHolding`, `com.sneakyitems.api.ItemWatch` / `HeldSlot` | SneakyUtils per-player timer for just the players carrying or holding an item; see [Timers while carrying or holding](#timers-while-carrying-or-holding) |
 | `WatchMembership` (the `whileCarrying` / `whileHolding` overloads that take one) | `entered` / `left` callbacks when a player joins or leaves a watch's timer |
-| `SneakyItemsAPI.itemRules`, `ItemRules` / `ItemRuleGroup` / `ItemRuleHooks` | Carry limit, no containers, protected on the ground, drop on leave, unique serials, set down on blocks; see [Item rules](#item-rules) |
+| `SneakyItemsAPI.itemRules`, `ItemRules` / `ItemRuleGroup` / `ItemRuleHooks` | Carry limit, no containers, protected on the ground, drop on leave, unique serials, set down on blocks, shown on the Dashboard; see [Item rules](#item-rules) |
 
 Creative soulbound bypass: `sneakyitems.nosoulbound` **and** Creative mode.
 
@@ -224,6 +224,15 @@ orbs.locate("legendary_dragon_orb_3")         // holder, entity, or last saved s
 | `dropOnLeave` | Death (even with keepInventory) and quit drop them where the player is. |
 | `unique` | One live copy per item id. Copies made by the group carry a serial (`serialKey`, default `sneakyitems:serial`); any copy whose serial isn't the newest vanishes when seen (inventory click, join, pickup, chunk load, character switch). The group keeps where each item is in `plugins/SneakyItems/unique/<owner>-<group>.yml` and checks every 5 s: an item whose holder no longer has it, or whose ground entity is gone from a loaded chunk, comes back on the ground where it was last (lifted out of the void). With `dropOnLeave`, a SneakyCharacterManager character switch puts the held one back on the ground too. A stack without a serial (a plain give of the definition) is never live: make copies with `create` / `give` / `respawn`. `adopt(id, serial)` keeps copies from before the group existed live. |
 | `placement(Placement(scale, lift, hitbox))` | Right-click the top of a block to set it down as an `ItemDisplay` with an `Interaction` hitbox (tag `sneakyitems_placed`); sneak to place on blocks with their own use. Click it (either button) to take it back. `place(id, location)` places from code. |
+| `track(category)` | The category a `unique` group's items appear under on the Dashboard's map and Entities page: `legendary` unless set, `null` keeps them off it. Groups without `unique` keep no positions and are never tracked. |
+
+Every `unique` group's items appear on the Dashboard (live map and Entities page) unless the group opts out with
+`track(null)`. SneakyItems registers one SneakyUtils `TrackedThings` source for all of them (SneakyUtils
+`docs/tracking.md`): kind `item`, id and type the magic item id (so the Dashboard links each one to its
+`ChronicleEvent` history as `item:<id>`), label the definition's display name as plain text (else the id), state
+`held` (on the holder's marker), `ground`, `placed` or `gone` (no position), and the place where the holder is now or
+where it was last seen. "Since" is when its where or holder last changed, kept as `since` in the group's file. A
+pickup, drop, placing or taking tells the Dashboard at once; movement shows within a second.
 
 `ItemRuleHooks` (all optional) hear `refused` (at most once per 2 s per player, so it can message as is), `pickedUp`,
 `dropped` (thrown, dropped on leave, respawned), `placed` and `taken`. A group ends with `close()`, when its owner

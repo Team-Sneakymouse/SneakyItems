@@ -13,9 +13,14 @@ import java.util.UUID
 /**
  * Live serial and last known place of each item in a unique rule group, kept in [file]. Each item has one live
  * serial: copies with any other serial are stale. Main thread; writes go off it ([plugin]'s async scheduler) as
- * snapshots, newest wins.
+ * snapshots, newest wins. [moved] runs whenever an item's where or holder changes (the Dashboard's tracked things).
  */
-class UniqueItemStore(private val plugin: Plugin, private val file: File, itemIds: Collection<String>) {
+class UniqueItemStore(
+    private val plugin: Plugin,
+    private val file: File,
+    itemIds: Collection<String>,
+    private val moved: Runnable = Runnable {},
+) {
 
   internal class Entry(val id: String) {
     var serial: String? = null
@@ -27,6 +32,8 @@ class UniqueItemStore(private val plugin: Plugin, private val file: File, itemId
     var x = 0.0
     var y = 0.0
     var z = 0.0
+    /** When [where] or [holder] last changed, epoch milliseconds; null when never seen to change. */
+    var since: Long? = null
 
     fun at(loc: Location) {
       world = loc.world?.name
@@ -59,6 +66,7 @@ class UniqueItemStore(private val plugin: Plugin, private val file: File, itemId
     e.serial = serial
     e.where = if (location == null) UniqueWhere.NONE else where
     location?.let(e::at)
+    if (e.where != UniqueWhere.NONE) { e.since = System.currentTimeMillis(); moved.run() }
     save()
     return true
   }
@@ -79,7 +87,14 @@ class UniqueItemStore(private val plugin: Plugin, private val file: File, itemId
   internal fun seen(id: String, loc: Location) = entry(id).at(loc)
 
   private inline fun update(id: String, change: Entry.() -> Unit) {
-    entries[id]?.let { it.change(); save() }
+    val e = entries[id] ?: return
+    val where = e.where
+    val holder = e.holder
+    e.change()
+    val moves = e.where != where || e.holder != holder
+    if (moves) e.since = System.currentTimeMillis()
+    save()
+    if (moves) moved.run()
   }
 
   fun state(id: String): UniqueItemState {
@@ -87,6 +102,9 @@ class UniqueItemStore(private val plugin: Plugin, private val file: File, itemId
     val loc = e.world?.let { Bukkit.getWorld(it) }?.let { Location(it, e.x, e.y, e.z) }
     return UniqueItemState(e.id, e.serial, e.where, e.holder, e.entity, e.display, loc)
   }
+
+  /** When [id]'s where or holder last changed (epoch milliseconds), or null when unknown. */
+  fun since(id: String): Long? = entry(id).since
 
   fun locate(id: String): Location? {
     val e = entry(id)
@@ -109,6 +127,7 @@ class UniqueItemStore(private val plugin: Plugin, private val file: File, itemId
       e.display = s.getString("display")?.let(::uuidOrNull)
       e.world = s.getString("world")
       e.x = s.getDouble("x"); e.y = s.getDouble("y"); e.z = s.getDouble("z")
+      e.since = if (s.isSet("since")) s.getLong("since") else null
     }
   }
 
@@ -135,6 +154,7 @@ class UniqueItemStore(private val plugin: Plugin, private val file: File, itemId
       y.set("$p.holder", e.holder?.toString()); y.set("$p.entity", e.entity?.toString())
       y.set("$p.display", e.display?.toString()); y.set("$p.world", e.world)
       y.set("$p.x", e.x); y.set("$p.y", e.y); y.set("$p.z", e.z)
+      y.set("$p.since", e.since)
     }
     return y.saveToString()
   }

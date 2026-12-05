@@ -28,6 +28,8 @@ import java.util.function.Predicate
  *   [ItemRuleGroup.give].
  * - [placement]: right-click the top of a block to set the item down as an `ItemDisplay` with a click hitbox; click it
  *   to take it back. Sneak to place on blocks that have their own use (chests, doors...).
+ * - [track]: a [unique] group's items appear on the Dashboard's map and Entities page (SneakyUtils `TrackedThings`)
+ *   under this category; `legendary` unless set, null keeps them off it.
  *
  * [hooks] are told what happened (refusals, pickups, drops, placing), for messages, sounds and effects.
  */
@@ -42,14 +44,20 @@ class ItemRules private constructor(b: Builder) {
   val serialKey: NamespacedKey = b.serialKey
   val placement: Placement? = b.placement
   val hooks: ItemRuleHooks = b.hooks
+  private val trackChosen: Boolean = b.trackChosen
+  private val trackChoice: String? = b.track
+
+  /** The Dashboard category of a [unique] group's items ([Builder.track]); null when they aren't tracked. */
+  val track: String? = if (!unique) null else if (trackChosen) trackChoice else DEFAULT_TRACK
 
   fun toBuilder(): Builder = Builder().carryLimit(carryLimit).bypassPermission(bypassPermission).bypass(bypass)
       .noContainers(noContainers).protectOnGround(protectOnGround).dropOnLeave(dropOnLeave).unique(unique)
       .serialKey(serialKey).placement(placement).hooks(hooks)
+      .also { if (trackChosen) it.track(trackChoice) }
 
   override fun toString(): String =
       "ItemRules(carryLimit=$carryLimit, noContainers=$noContainers, protectOnGround=$protectOnGround, " +
-          "dropOnLeave=$dropOnLeave, unique=$unique, placement=$placement)"
+          "dropOnLeave=$dropOnLeave, unique=$unique, placement=$placement, track=$track)"
 
   class Builder {
     internal var carryLimit = 0
@@ -62,6 +70,8 @@ class ItemRules private constructor(b: Builder) {
     internal var serialKey: NamespacedKey = DEFAULT_SERIAL_KEY
     internal var placement: Placement? = null
     internal var hooks: ItemRuleHooks = ItemRuleHooks.NONE
+    internal var trackChosen = false
+    internal var track: String? = null
 
     /** At most [value] items of the group per player; 0 (the default) means no limit. */
     fun carryLimit(value: Int) = apply { require(value >= 0) { "carryLimit < 0" }; carryLimit = value }
@@ -85,11 +95,27 @@ class ItemRules private constructor(b: Builder) {
 
     fun hooks(value: ItemRuleHooks) = apply { hooks = value }
 
+    /**
+     * The category a [unique] group's items are shown under on the Dashboard's map (`legendary` when not set); null
+     * keeps them off it. Lower case `[a-z0-9_]`, at most 32 characters. Groups without [unique] keep no positions and
+     * are never tracked.
+     */
+    fun track(category: String?) = apply {
+      require(category == null || category.matches(Regex("[a-z0-9_]{1,32}"))) {
+        "track category must be lower case [a-z0-9_], 1 to 32 characters: $category"
+      }
+      trackChosen = true
+      track = category
+    }
+
     fun build(): ItemRules = ItemRules(this)
   }
 
   companion object {
     @JvmField val DEFAULT_SERIAL_KEY: NamespacedKey = NamespacedKey("sneakyitems", "serial")
+
+    /** [track] of a [unique] group that doesn't choose one. */
+    const val DEFAULT_TRACK = "legendary"
 
     @JvmStatic fun builder(): Builder = Builder()
   }

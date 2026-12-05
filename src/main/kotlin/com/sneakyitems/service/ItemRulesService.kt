@@ -6,6 +6,9 @@ import com.sneakyitems.api.ItemRules
 import com.sneakyitems.api.RuleRefusal
 import com.sneakyitems.api.SneakyItemsAPI
 import com.sneakyitems.api.UniqueWhere
+import com.sneakyutils.SneakyUtils
+import com.sneakyutils.tracking.TrackedThingSource
+import com.sneakyutils.tracking.TrackingRegistration
 import com.sneakyutils.triggers.ClickOptions
 import com.sneakyutils.triggers.ClickSide
 import com.sneakyutils.triggers.EntityMatch
@@ -59,7 +62,8 @@ import java.util.logging.Level
 /**
  * Applies [ItemRules] groups ([SneakyItemsAPI.itemRules]). One listener for every group: each handler looks the stack
  * up by magic item id and returns at once when no group is registered. The placed-item click and the 5-second unique
- * check run on SneakyUtils triggers, started with the first group. Main thread only.
+ * check run on SneakyUtils triggers, started with the first group, as does the tracked-things source that shows
+ * tracked unique groups on the Dashboard ([TrackedUniqueItems]). Main thread only.
  */
 class ItemRulesService(private val plugin: Plugin, private val triggers: () -> Triggers?) : Listener {
 
@@ -67,6 +71,7 @@ class ItemRulesService(private val plugin: Plugin, private val triggers: () -> T
   private val byItem = HashMap<String, ItemRuleGroup>()
   private val lastRefusal = HashMap<UUID, Long>()
   private var subscriptions: List<Subscription> = emptyList()
+  private var tracking: TrackingRegistration? = null
   private var characterHook: Listener? = null
 
   private val placedItemKey = NamespacedKey(plugin, "placed_item")
@@ -89,12 +94,14 @@ class ItemRulesService(private val plugin: Plugin, private val triggers: () -> T
       require(other == null) { "$id is already in group ${other!!.owner.name}:${other.groupId}" }
     }
     val file = File(plugin.dataFolder, "unique/${owner.name.lowercase()}-$groupId.yml")
-    val store = UniqueItemStore(plugin, file, ids)
+    val tracked = rules.track != null
+    val store = UniqueItemStore(plugin, file, ids) { if (tracked) trackedChanged() }
     if (rules.unique) store.load()
     val group = ItemRuleGroup(this, owner, groupId, ids, rules, store)
     groups[key] = group
     for (id in ids) byItem[id] = group
     start()
+    if (tracked) trackedChanged()
     return group
   }
 
@@ -110,6 +117,7 @@ class ItemRulesService(private val plugin: Plugin, private val triggers: () -> T
     for (id in group.itemIds) if (byItem[id] === group) byItem.remove(id)
     if (group.rules.unique) runCatching { group.store.saveNow() }
         .onFailure { plugin.logger.log(Level.WARNING, "Saving unique items of ${group.groupId} failed", it) }
+    if (group.rules.track != null) trackedChanged()
     if (groups.isEmpty()) stop()
   }
 
@@ -137,6 +145,10 @@ class ItemRulesService(private val plugin: Plugin, private val triggers: () -> T
 
   private fun start() {
     hookCharacters()
+    if (tracking == null) {
+      tracking = SneakyUtils.trackedThingsOrNull()
+          ?.register(plugin, TrackedThingSource { TrackedUniqueItems.things(groups.values) })
+    }
     if (subscriptions.isNotEmpty()) return
     val t = triggers() ?: return
     subscriptions = listOf(
@@ -150,6 +162,13 @@ class ItemRulesService(private val plugin: Plugin, private val triggers: () -> T
   private fun stop() {
     for (s in subscriptions) runCatching { s.close() }
     subscriptions = emptyList()
+    tracking?.close()
+    tracking = null
+  }
+
+  /** A tracked item's where or holder changed, or a tracked group came or went: the Dashboard updates at once. */
+  private fun trackedChanged() {
+    SneakyUtils.trackedThingsOrNull()?.changed()
   }
 
   /** Character switches (SneakyCharacterManager, optional): typed import, registered while SCM is enabled. */

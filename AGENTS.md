@@ -39,6 +39,7 @@ src/main/kotlin/com/sneakyitems/
   service/ItemWatchService.kt       # whileCarrying / whileHolding: SneakyUtils per-player timers kept to the holders
   service/ItemRulesService.kt       # itemRules groups: carry limit, no containers, ground, leave, unique, placing
   service/UniqueItemStore.kt        # unique items' live serial + last place, data/unique/<owner>-<group>.yml
+  service/TrackedUniqueItems.kt     # tracked unique groups as SneakyUtils TrackedThings (the Dashboard's map)
   commands/SneakyItemsCommand.kt    # /sneakyitems reload | legacy-tags
 src/main/java/com/sneakyitems/
   platform/SneakyItemsPlatform.java

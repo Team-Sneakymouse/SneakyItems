@@ -241,6 +241,18 @@ disables, and when SneakyItems disables; registering the same owner + group id a
 `SneakyItemsAPI` lookups take the internal name. "Inventory" (`inInventory`, `findSlots`, `count`) means the main
 inventory plus the offhand; armor slots (`wearing`, optionally one slot) and the cursor don't count.
 
+### On the ground and in item frames
+
+Every magic item must sit right in an item frame and on the ground, and be as big on the ground as in a hand
+(team rule, Rob 2026-12-10). SneakyGroundItems draws ground items with the item-frame (`FIXED`) view, so the frame
+look is the ground look. Two settings per item, both described in team-development-policy
+[`policy/paper-items.md`, "On the ground and in item frames"](https://github.com/Team-Sneakymouse/team-development-policy/blob/main/policy/paper-items.md#on-the-ground-and-in-item-frames):
+
+- the model's `display.fixed`: a model built standing on its base gets `rotation [-90, 180, 0]` and
+  `translation [0, 0, -8 * scale]`, so its bottom rests on the frame or floor;
+- the magic item's `pdc-permanent` `grounditem_min_scale` (third-person hand scale / fixed scale) and
+  `grounditem_max_scale` (a full stack, about twice that; equal to the minimum for unstackable items).
+
 ## Diagnostics
 
 Measured by [SneakyDiagnostics](https://github.com/Team-Sneakymouse/SneakyDiagnostics) when it is installed (optional): `/diagnostics plugins start 60 SneakyItems`.

@@ -24,6 +24,7 @@ down on blocks) are [item rules](#item-rules); the items themselves live in thei
 | `SneakyItemsAPI.registerLegacyKey` / `registerLegacyPattern` | Migrate copies made before an item was a magic item; see [Migrating existing items](#migrating-existing-items) |
 | `SneakyItemsAPI.keyOf` / `isItem` / `inMainHand` / `inOffHand` / `inEitherHand` / `onHotbar` / `inInventory` / `wearing` / `findSlots` / `count` | Find a magic item by internal name on a stack or player |
 | `SneakyItemsAPI.carriedCount` / `carries` / `carriedIds` / `refreshCarried`, `com.sneakyitems.events.CarriedItemChangeEvent` | Live index of the magic items a player carries; see [Carried items](#carried-items) |
+| `SneakyItemsAPI.registerCarriedSource` / `invalidateCarried` | Count items held outside the inventory (an equipment page) as carried; see [Carried items](#carried-items) |
 | `SneakyItemsAPI.whileCarrying` / `whileHolding`, `com.sneakyitems.api.ItemWatch` / `HeldSlot` | SneakyUtils per-player timer for just the players carrying or holding an item; see [Timers while carrying or holding](#timers-while-carrying-or-holding) |
 | `WatchMembership` (the `whileCarrying` / `whileHolding` overloads that take one) | `entered` / `left` callbacks when a player joins or leaves a watch's timer |
 | `SneakyItemsAPI.itemRules`, `ItemRules` / `ItemRuleGroup` / `ItemRuleHooks` | Carry limit, no containers, protected on the ground, drop on leave, unique serials, set down on blocks, shown on the Dashboard; see [Item rules](#item-rules) |
@@ -132,6 +133,13 @@ offhand; not the cursor, open containers or bags) so plugins don't scan inventor
   recount deferred until the batch has reached every listener, so for each player and id the events chain
   (each old count is the previous new count). Changing the active PDC namespace (any owner registering under a new one)
   recounts every tracked player, so event-only consumers get the transitions.
+- **Carried sources.** `registerCarriedSource(owner, player -> Map<id, amount>)` adds items held outside the
+  inventory, such as SneakyWardrobe's equipped trinkets, to every recount, so `carries`, `carriedCount`,
+  `whileCarrying` and `CarriedItemChangeEvent` treat them as carried. A source is read only on recounts: its owner
+  calls `invalidateCarried(playerUuid)` when what it returns changes (equip, unequip, character switch). Sources must
+  be cheap (answer from memory, no scans or database calls); one that throws is logged and counts as empty, and
+  zero or negative amounts are ignored. Registering marks every tracked player stale, and an owner's sources are
+  removed when it disables.
 - Cost (estimate, not measured on a live server): with a listener on `PlayerInventorySlotChangeEvent` Paper clones the
   old and new stack and builds the event for every slot change of every player, roughly 1-3 microseconds per change
   including our two PDC reads (a plain stack allocates one empty tag; a magic one adds a 41-slot recount, about the

@@ -10,6 +10,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.player.PlayerRespawnEvent
+import org.bukkit.event.server.PluginDisableEvent
 
 /** Feeds [CarriedItemIndex]: scan on join, free on quit, dirty-mark on slot changes, death, respawn and world change. */
 class CarriedItemListener(private val index: CarriedItemIndex) : Listener {
@@ -34,4 +35,8 @@ class CarriedItemListener(private val index: CarriedItemIndex) : Listener {
 
   @EventHandler(priority = EventPriority.MONITOR)
   fun onWorldChange(event: PlayerChangedWorldEvent) = index.invalidate(event.player.uniqueId)
+
+  /** Carried sources die with their plugin. */
+  @EventHandler(priority = EventPriority.MONITOR)
+  fun onPluginDisable(event: PluginDisableEvent) = index.unregisterSources(event.plugin)
 }

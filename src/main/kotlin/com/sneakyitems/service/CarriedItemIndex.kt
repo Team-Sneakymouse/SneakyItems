@@ -16,7 +16,7 @@ import java.util.UUID
  * Main thread only. Counts are not updated by arithmetic on slot events: Paper also sends "empty to stack" slot
  * changes for slots that did not change (for example every inventory slot when a container opens), so deltas would
  * double count. Instead a slot change that involves a magic item only marks the player dirty, and the next flush
- * recounts the 41 slots once. A flush runs when the count is queried, or on the next tick when something listens to
+ * recounts the 41 slots once (plus any registered carried sources, see [registerSource]). A flush runs when the count is queried, or on the next tick when something listens to
  * [CarriedItemChangeEvent].
  */
 class CarriedItemIndex(private val plugin: Plugin) {
@@ -81,15 +81,7 @@ class CarriedItemIndex(private val plugin: Plugin) {
   internal fun liveCounts(player: Player): Map<String, Int> {
     requireMainThread()
     if (!player.isOnline) return emptyMap()
-    var counts: HashMap<String, Int>? = null
-    val inventory = player.inventory
-    for (slot in SLOTS) {
-      val stack = inventory.getItem(slot) ?: continue
-      val id = MagicItemBehaviorKeys.readMagicItemName(stack) ?: continue
-      if (counts == null) counts = HashMap()
-      counts.merge(id, stack.amount, Int::plus)
-    }
-    return counts ?: emptyMap()
+    return scan(player) ?: emptyMap()
   }
 
   /** [liveCounts] for one id. */
@@ -102,11 +94,53 @@ class CarriedItemIndex(private val plugin: Plugin) {
       val stack = inventory.getItem(slot) ?: continue
       if (MagicItemBehaviorKeys.readMagicItemName(stack) == itemId) total += stack.amount
     }
+    if (sources.isNotEmpty()) for (source in sources) total += source.read(player)[itemId] ?: 0
     return total
   }
 
   /** Players currently tracked (a level for tests and diagnostics). */
   val trackedPlayers: Int get() = states.size
+
+  // --- extra carried sources (SneakyItemsAPI.registerCarriedSource) ---
+
+  /** One registered source; [read] never throws and only returns positive amounts. */
+  private inner class CarriedSource(val owner: Plugin, val provider: (Player) -> Map<String, Int>) {
+    fun read(player: Player): Map<String, Int> {
+      val result = try {
+        provider(player)
+      } catch (t: Throwable) {
+        plugin.logger.log(java.util.logging.Level.WARNING, "Carried source of ${owner.name} failed for ${player.name}", t)
+        return emptyMap()
+      }
+      if (result.isEmpty()) return result
+      return if (result.values.all { it > 0 }) result else result.filterValues { it > 0 }
+    }
+  }
+
+  private val sources = ArrayList<CarriedSource>()
+
+  /** Number of registered sources (tests and diagnostics). */
+  val sourceCount: Int get() = sources.size
+
+  /**
+   * Adds [provider] as a place items count as carried besides the 41 slots (for example an equipment page that holds
+   * items outside the inventory). Its amounts are added to the inventory's at every recount. It is read only on a
+   * recount, so its owner calls [invalidate] when what it returns changes. Every tracked player is marked stale.
+   */
+  fun registerSource(owner: Plugin, provider: (Player) -> Map<String, Int>) {
+    requireMainThread()
+    sources.add(CarriedSource(owner, provider))
+    invalidateAll()
+  }
+
+  /** Removes every source [owner] registered (its plugin disabled); tracked players are marked stale. */
+  fun unregisterSources(owner: Plugin) {
+    if (sources.removeAll { it.owner == owner }) invalidateAll()
+  }
+
+  private fun invalidateAll() {
+    for (uuid in ArrayList(states.keys)) invalidate(uuid)
+  }
 
   // --- lifecycle (called by CarriedItemListener and the plugin) ---
 
@@ -126,6 +160,7 @@ class CarriedItemIndex(private val plugin: Plugin) {
   /** Drops all state (plugin disable). */
   fun clear() {
     states.clear()
+    sources.clear()
     pending.clear()
     deferred.clear()
     afterDispatch.clear()
@@ -233,14 +268,7 @@ class CarriedItemIndex(private val plugin: Plugin) {
     }
     state.dirty = false
     state.revision = MagicItemBehaviorKeys.namespaceRevision()
-    var next: HashMap<String, Int>? = null
-    val inventory = player.inventory
-    for (slot in SLOTS) {
-      val stack = inventory.getItem(slot) ?: continue
-      val id = MagicItemBehaviorKeys.readMagicItemName(stack) ?: continue
-      if (next == null) next = HashMap()
-      next.merge(id, stack.amount, Int::plus)
-    }
+    val next = scan(player)
     val previous = state.counts
     val counts: Map<String, Int> = next ?: emptyMap()
     if (counts == previous) return
@@ -283,6 +311,26 @@ class CarriedItemIndex(private val plugin: Plugin) {
       afterDispatch.clear()
       for (task in tasks) task.run()
     }
+  }
+
+  /** The 41 slots plus every registered [CarriedSource], or null when the player carries nothing. */
+  private fun scan(player: Player): HashMap<String, Int>? {
+    var counts: HashMap<String, Int>? = null
+    val inventory = player.inventory
+    for (slot in SLOTS) {
+      val stack = inventory.getItem(slot) ?: continue
+      val id = MagicItemBehaviorKeys.readMagicItemName(stack) ?: continue
+      if (counts == null) counts = HashMap()
+      counts.merge(id, stack.amount, Int::plus)
+    }
+    if (sources.isEmpty()) return counts
+    for (source in sources) {
+      for ((id, amount) in source.read(player)) {
+        if (counts == null) counts = HashMap()
+        counts.merge(id, amount, Int::plus)
+      }
+    }
+    return counts
   }
 
   private fun wantsChanges(): Boolean = observer?.wanted == true || hasListeners()

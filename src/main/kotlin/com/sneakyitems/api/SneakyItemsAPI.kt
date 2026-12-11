@@ -183,6 +183,25 @@ object SneakyItemsAPI {
   @JvmStatic
   fun refreshCarried(player: Player) = carriedIndex().refresh(player)
 
+  /**
+   * Counts items held outside the inventory as carried: [source] returns item ids and amounts for a player (for
+   * example the trinkets an equipment page holds), which are added to the inventory's counts at every recount, so
+   * [carries], [carriedCount], `whileCarrying` and [com.sneakyitems.events.CarriedItemChangeEvent] see them.
+   * Main thread only. [source] is read on recounts only: call [invalidateCarried] when what it returns changes.
+   * It must be cheap (no inventory scans or database calls) and return positive amounts; a throwing source is logged
+   * and counts as empty. Every source of [owner] is removed when [owner] disables.
+   */
+  @JvmStatic
+  fun registerCarriedSource(owner: Plugin, source: java.util.function.Function<Player, Map<String, Int>>) =
+      carriedIndex().registerSource(owner) { source.apply(it) }
+
+  /**
+   * Marks [playerId]'s carried counts stale: recounted at the next query, or on the next tick when something listens
+   * to [com.sneakyitems.events.CarriedItemChangeEvent] or a `whileCarrying` watch exists. For carried sources.
+   */
+  @JvmStatic
+  fun invalidateCarried(playerId: java.util.UUID) = carriedIndex().invalidate(playerId)
+
   // --- per-player timers while a magic item is carried or held (SneakyUtils triggers) ---
   //
   // These replace "poll every online player's hand/inventory every few ticks". Each returns an [ItemWatch] around a

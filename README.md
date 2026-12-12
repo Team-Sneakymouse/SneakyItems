@@ -21,6 +21,7 @@ down on blocks) are [item rules](#item-rules); the items themselves live in thei
 | `com.sneakyitems.events.SneakyItemsDefinitionsChangedEvent` | Fired once a burst of registrations settles, with the added/changed/removed names |
 | `com.sneakyitems.events.MagicItemClickEvent` | Left/right click with a magic item; see [Magic item clicks](#magic-item-clicks) |
 | `com.sneakyitems.events.MagicItemSwingEvent` | Raw main-hand arm swing with a magic item |
+| `SneakyItemsAPI.registerTemplate`, `TemplateItemOptions` | Register an exact clone of another plugin's built item (e.g. CraftEngine); see [Items built by another plugin](#items-built-by-another-plugin) |
 | `SneakyItemsAPI.registerLegacyKey` / `registerLegacyPattern` | Migrate copies made before an item was a magic item; see [Migrating existing items](#migrating-existing-items) |
 | `SneakyItemsAPI.keyOf` / `isItem` / `inMainHand` / `inOffHand` / `inEitherHand` / `onHotbar` / `inInventory` / `wearing` / `findSlots` / `count` | Find a magic item by internal name on a stack or player |
 | `SneakyItemsAPI.carriedCount` / `carries` / `carriedIds` / `refreshCarried`, `com.sneakyitems.events.CarriedItemChangeEvent` | Live index of the magic items a player carries; see [Carried items](#carried-items) |
@@ -62,6 +63,26 @@ loads and inventory opens are still handled right away.
 
 Legacy tagging skips stacks already tagged with a registered name, and only compares a stack against
 mappings with the same item type and model (custom model data or item model).
+
+### Items built by another plugin
+
+`registerFromStack` reads the attributes SneakyItems models from a stack and builds a new one, so anything else
+on the stack is lost: CraftEngine's own id (a root `minecraft:custom_data` key, outside Bukkit's PDC) or
+unmodelled components. When the item belongs to another plugin, use `registerTemplate`:
+
+```java
+ItemStack built = ceItem.buildItemStack();   // CraftEngine's own stack
+SneakyItemsAPI.registerTemplate(plugin, "magicspells", "furniture_oak_chair", built,
+    new TemplateItemOptions()
+        .storeValue("gold", 40)                                  // permanent data, owned by the definition
+        .ignoreAttribute(MagicItemAttribute.CUSTOM_MODEL_DATA)); // per copy (paint)
+```
+
+- The definition stack is the template cloned, stamped with the name and the permanent data.
+- Its version is a hash of that stamped stack's bytes, so any change to the template reaches held copies.
+- An outdated copy is always rebuilt from the template (not only when a modelled attribute differs). The copy keeps
+  its own PDC keys (except permanent data, name and version), amount, durability and the ignored attributes;
+  everything else, root `custom_data` included, comes from the template.
 
 ### Migrating existing items
 

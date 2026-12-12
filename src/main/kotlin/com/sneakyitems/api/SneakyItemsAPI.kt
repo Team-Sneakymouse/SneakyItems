@@ -45,6 +45,27 @@ object SneakyItemsAPI {
       template: ItemStack,
   ): MagicItem? = MagicItemRegistry.registerFromStack(owner, pdcNamespace, internalName, template)
 
+  /**
+   * Registers [internalName] from an exact clone of [template] (e.g. CraftEngine's built item), unlike
+   * [registerFromStack], which rebuilds a new stack from the attributes SneakyItems models and so drops anything
+   * else (CraftEngine's root `custom_data` id, unmodelled components).
+   *
+   * The clone is stamped with the magic-item name and [options]' permanent data (`store_value_*` etc.); its
+   * version is a hash of the stamped template's bytes, so any template change reaches held copies. An outdated
+   * copy is rebuilt from the clone, keeping its own non-permanent PDC (Bukkit `PublicBukkitValues`) and the
+   * attributes [TemplateItemOptions.ignoreAttribute] names (e.g. custom model data for paint). Root `custom_data`
+   * keys outside PDC always come from the template, never from the copy.
+   */
+  @JvmStatic
+  @JvmOverloads
+  fun registerTemplate(
+      owner: Plugin,
+      pdcNamespace: String,
+      internalName: String,
+      template: ItemStack,
+      options: TemplateItemOptions = TemplateItemOptions(),
+  ): MagicItem? = MagicItemRegistry.registerTemplate(owner, pdcNamespace, internalName, template, options)
+
   /** Drops [owner]'s definitions and its legacy mappings ([registerLegacyKey], [registerLegacyPattern]). */
   @JvmStatic
   fun clearOwner(owner: Plugin) = MagicItemRegistry.clearOwner(owner)

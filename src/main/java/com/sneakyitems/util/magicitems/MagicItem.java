@@ -10,6 +10,7 @@ public class MagicItem {
 	private ItemStack itemStack;
 	private MagicItemData magicItemData;
 	private long definitionVersion;
+	private boolean templatePreserving;
 
 	public MagicItem(ItemStack itemStack, MagicItemData magicItemData) {
 		this.itemStack = itemStack;
@@ -30,6 +31,19 @@ public class MagicItem {
 
 	public void setDefinitionVersion(long definitionVersion) {
 		this.definitionVersion = definitionVersion;
+	}
+
+	/**
+	 * True for definitions registered with {@code SneakyItemsAPI.registerTemplate}: the stack is an exact template
+	 * clone, and an outdated copy is always rebuilt from it (attribute matching can't see data outside the modelled
+	 * attributes, such as a root {@code custom_data} id).
+	 */
+	public boolean isTemplatePreserving() {
+		return templatePreserving;
+	}
+
+	public void setTemplatePreserving(boolean templatePreserving) {
+		this.templatePreserving = templatePreserving;
 	}
 
 	public ItemStack createFor(Player player) {
@@ -61,6 +75,7 @@ public class MagicItem {
 	public MagicItem clone() {
 		MagicItem copy = new MagicItem(itemStack.clone(), magicItemData.clone());
 		copy.definitionVersion = definitionVersion;
+		copy.templatePreserving = templatePreserving;
 		return copy;
 	}
 

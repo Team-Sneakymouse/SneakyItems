@@ -1,0 +1,41 @@
+package com.sneakyitems.api
+
+import com.sneakyitems.util.magicitems.MagicItemData.MagicItemAttribute
+import java.util.Collections
+import java.util.EnumSet
+
+/**
+ * Extra inputs for [SneakyItemsAPI.registerTemplate]. Fluent and Java-friendly:
+ * `new TemplateItemOptions().storeValue("gold", 40).ignoreAttribute(MagicItemAttribute.CUSTOM_MODEL_DATA)`.
+ */
+class TemplateItemOptions {
+    private val permanent = LinkedHashMap<String, String>()
+    private val ignored = EnumSet.noneOf(MagicItemAttribute::class.java)
+
+    /**
+     * Definition-owned value written as `<namespace>:magicspellpermanentdata_<key>` (the YAML `permanent-data:`
+     * keys). Every copy gets the definition's value back when it is rebuilt.
+     */
+    fun permanentData(key: String, value: String): TemplateItemOptions {
+        require(key.isNotBlank()) { "permanent data key is blank" }
+        permanent[key] = value
+        return this
+    }
+
+    /** Shorthand for the `store_value_currency` / `store_value_amount` permanent data pair. */
+    fun storeValue(currency: String, amount: Long): TemplateItemOptions =
+        permanentData("store_value_currency", currency).permanentData("store_value_amount", amount.toString())
+
+    /**
+     * Per-copy attribute: a rebuild keeps the copy's own value (e.g. [MagicItemAttribute.CUSTOM_MODEL_DATA] for
+     * paint) instead of the template's. AMOUNT, TYPE, MAGIC_ITEM_NAME and PERSISTENT_DATA are never per-copy.
+     */
+    fun ignoreAttribute(attribute: MagicItemAttribute): TemplateItemOptions {
+        ignored.add(attribute)
+        return this
+    }
+
+    val permanentData: Map<String, String> get() = Collections.unmodifiableMap(LinkedHashMap(permanent))
+
+    val ignoredAttributes: Set<MagicItemAttribute> get() = Collections.unmodifiableSet(EnumSet.copyOf(ignored))
+}

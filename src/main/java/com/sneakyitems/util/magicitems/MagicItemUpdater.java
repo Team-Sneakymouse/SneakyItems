@@ -366,7 +366,7 @@ public class MagicItemUpdater {
 
         if (magicItemData == null || stackData == null)
             return itemStack;
-        if (MagicItems.matches(magicItemData, compareStack, false)) {
+        if (!magicItem.isTemplatePreserving() && MagicItems.matches(magicItemData, compareStack, false)) {
             PerformanceDiagnostics.count("items.stamped");
             return MagicItemDefinitionVersions.ensureStamped(itemStack, definitionVersion);
         }

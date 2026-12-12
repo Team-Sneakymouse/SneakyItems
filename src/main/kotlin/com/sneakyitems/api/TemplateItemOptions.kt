@@ -28,9 +28,12 @@ class TemplateItemOptions {
 
     /**
      * Per-copy attribute: a rebuild keeps the copy's own value (e.g. [MagicItemAttribute.CUSTOM_MODEL_DATA] for
-     * paint) instead of the template's. AMOUNT, TYPE, MAGIC_ITEM_NAME and PERSISTENT_DATA are never per-copy.
+     * paint) instead of the template's. [NEVER_PER_COPY] (AMOUNT, TYPE, MAGIC_ITEM_NAME, PERSISTENT_DATA,
+     * PERMANENT_DATA, TAGS) is refused: the updater handles those itself (amount and PDC always stay per copy,
+     * permanent data and tags always come from the definition).
      */
     fun ignoreAttribute(attribute: MagicItemAttribute): TemplateItemOptions {
+        require(attribute !in NEVER_PER_COPY) { "$attribute can't be a per-copy attribute" }
         ignored.add(attribute)
         return this
     }
@@ -38,4 +41,19 @@ class TemplateItemOptions {
     val permanentData: Map<String, String> get() = Collections.unmodifiableMap(LinkedHashMap(permanent))
 
     val ignoredAttributes: Set<MagicItemAttribute> get() = Collections.unmodifiableSet(EnumSet.copyOf(ignored))
+
+    companion object {
+        /** Attributes [ignoreAttribute] refuses. */
+        @JvmField
+        val NEVER_PER_COPY: Set<MagicItemAttribute> = Collections.unmodifiableSet(
+            EnumSet.of(
+                MagicItemAttribute.AMOUNT,
+                MagicItemAttribute.TYPE,
+                MagicItemAttribute.MAGIC_ITEM_NAME,
+                MagicItemAttribute.PERSISTENT_DATA,
+                MagicItemAttribute.PERMANENT_DATA,
+                MagicItemAttribute.TAGS,
+            ),
+        )
+    }
 }

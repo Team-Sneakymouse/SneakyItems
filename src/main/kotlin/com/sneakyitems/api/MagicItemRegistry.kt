@@ -172,7 +172,11 @@ object MagicItemRegistry {
         return if (register(owner, pdcNamespace, internalName, magicItem)) magicItem else null
     }
 
-    /** Hash of the stamped template's bytes plus the per-copy attribute set (permanent data is in the bytes). */
+    /**
+     * Hash of the stamped template's bytes plus the per-copy attribute set (permanent data is in the bytes).
+     * The bytes include the server's DataVersion, so a Minecraft/Paper data version bump changes every template
+     * version and rebuilds each held copy once. Accepted: a rebuild keeps all per-copy state.
+     */
     private fun templateFingerprint(stamped: ItemStack, options: TemplateItemOptions): Long {
         val bytes = java.util.Base64.getEncoder().encodeToString(stamped.serializeAsBytes())
         val ignored = options.ignoredAttributes.map { it.name }.sorted()

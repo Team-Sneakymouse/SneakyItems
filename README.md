@@ -83,6 +83,9 @@ SneakyItemsAPI.registerTemplate(plugin, "magicspells", "furniture_oak_chair", bu
 - An outdated copy is always rebuilt from the template (not only when a modelled attribute differs). The copy keeps
   its own PDC keys (except permanent data, name and version), amount, durability and the ignored attributes;
   everything else, root `custom_data` included, comes from the template.
+- Don't register such items from YAML with a `components:` string: it is applied after the PDC, and a
+  `custom_data` in it replaces the whole `minecraft:custom_data` (the other plugin's id, SneakyItems' own keys and
+  the permanent data). Template items must use `registerTemplate`.
 
 ### Migrating existing items
 

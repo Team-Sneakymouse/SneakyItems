@@ -178,4 +178,10 @@ class RegisterTemplateTest {
             .get(MagicItemBehaviorKeys.magicItemVersion(), PersistentDataType.LONG))
         assertSame(loaded, MagicItemUpdater.processItemStack(loaded, null))
     }
+
+    @Test fun `ignoreAttribute refuses attributes that are never per copy`() {
+        for (attr in TemplateItemOptions.NEVER_PER_COPY) {
+            assertThrows(IllegalArgumentException::class.java) { TemplateItemOptions().ignoreAttribute(attr) }
+        }
+    }
 }

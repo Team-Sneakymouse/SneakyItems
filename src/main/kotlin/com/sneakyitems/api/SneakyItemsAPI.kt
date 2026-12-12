@@ -20,6 +20,10 @@ import java.io.File
 /** Public entry points for registering and resolving magic items. */
 object SneakyItemsAPI {
 
+  /**
+   * Registers a YAML item section. A `components:` string is applied last and a `custom_data` in it replaces the
+   * whole `minecraft:custom_data` (PDC and permanent data included); for another plugin's item use [registerTemplate].
+   */
   @JvmStatic
   fun register(owner: Plugin, pdcNamespace: String, section: ConfigurationSection): MagicItem? =
       MagicItemRegistry.register(owner, pdcNamespace, section)
@@ -55,6 +59,10 @@ object SneakyItemsAPI {
    * copy is rebuilt from the clone, keeping its own non-permanent PDC (Bukkit `PublicBukkitValues`) and the
    * attributes [TemplateItemOptions.ignoreAttribute] names (e.g. custom model data for paint). Root `custom_data`
    * keys outside PDC always come from the template, never from the copy.
+   *
+   * Items another plugin identifies by its own data (CraftEngine and the like) must use this, not [register] /
+   * [registerYaml] with a `components:` entry: that raw components string is applied after the PDC and can replace
+   * the whole `minecraft:custom_data`, losing both the other plugin's id and SneakyItems' own keys.
    */
   @JvmStatic
   @JvmOverloads

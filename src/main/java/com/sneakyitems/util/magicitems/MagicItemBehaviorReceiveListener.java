@@ -30,9 +30,9 @@ public class MagicItemBehaviorReceiveListener implements Listener {
 		if (!(event.getEntity() instanceof Player player))
 			return;
 
-		ItemStack item = event.getItem().getItemStack();
-		MagicItemBehaviors.applyMissingFromRegistry(item, player);
-		event.getItem().setItemStack(item);
+		// Edits the entity's own stack in place. Never set it back: after a partial pickup the server puts the rest
+		// back on the ground only while the entity still holds the same stack.
+		MagicItemBehaviors.applyMissingFromRegistry(event.getItem().getItemStack(), player);
 	}
 
 }

@@ -133,8 +133,11 @@ public class ItemExpirationListener implements Listener {
 		// Pass null owner so ground-item expiry does not fire inventory expire events.
 		ExpirationResult result = ItemBehaviors.updateExpiresLineIfNeeded(item, null);
 		if (result == ExpirationResult.UPDATE) {
-			drop.setItemStack(item);
-			if (owner != null)
+			// On a pickup (owner set) the entity's stack is already edited in place. Setting it would make the server
+			// forget the part that didn't fit.
+			if (owner == null)
+				drop.setItemStack(item);
+			else
 				ItemExpirationScheduler.scheduleFromItem(owner, item);
 		} else if (result == ExpirationResult.EXPIRED) {
 			drop.remove();

@@ -366,7 +366,12 @@ public class MagicItemUpdater {
 
         if (magicItemData == null || stackData == null)
             return itemStack;
-        if (!magicItem.isTemplatePreserving() && MagicItems.matches(magicItemData, compareStack, false)) {
+        // a player's layer colours don't make a copy outdated, but a layer showing the wrong colour does
+        ItemStack definitionStack = magicItem.getItemStack();
+        if (!magicItem.isTemplatePreserving()
+                && MagicItems.matches(magicItemData,
+                        ColourLayers.withDefinitionColours(compareStack, magicItemData, definitionStack), false)
+                && ColourLayers.showsExpectedColours(itemStack, magicItemData, definitionStack)) {
             PerformanceDiagnostics.count("items.stamped");
             return MagicItemDefinitionVersions.ensureStamped(itemStack, definitionVersion);
         }
@@ -504,6 +509,9 @@ public class MagicItemUpdater {
 
         meta.getPersistentDataContainer().set(VERSION_KEY, PersistentDataType.LONG, magicItem.getDefinitionVersion());
         updatedItem.setItemMeta(meta);
+
+        // the player's colours came across with the PDC above; put them back on the layers the definition has now
+        ColourLayers.restore(updatedItem, definition, magicItem.getItemStack());
 
         if (countItemUpdates)
             itemUpdateCount += amount;

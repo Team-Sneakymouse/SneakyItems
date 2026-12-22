@@ -38,7 +38,10 @@ public class MagicItemData {
 	private final EnumMap<MagicItemAttribute, Object> itemAttributes = new EnumMap<>(MagicItemAttribute.class);
 	private final EnumSet<MagicItemAttribute> blacklistedAttributes = EnumSet.noneOf(MagicItemAttribute.class);
 	private final EnumSet<MagicItemAttribute> ignoredAttributes = EnumSet.noneOf(MagicItemAttribute.class);
-	/** Definition-level, like the ignored attributes: never read from a stack, not part of matching. */
+	/**
+	 * Definition-level, like the ignored attributes: never read from a stack. In {@link #matches} the colours on these
+	 * layers' targets are per copy and not compared.
+	 */
 	private List<ColourLayers.Layer> colourLayers = List.of();
 
 	private boolean strictEnchantLevel = true;
@@ -183,6 +186,7 @@ public class MagicItemData {
 			if (attr == MagicItemAttribute.TAGS) continue;
 			if (attr == MagicItemAttribute.SOULBOUND || attr == MagicItemAttribute.EXPIRATION) continue;
 			if (attr == MagicItemAttribute.MAGIC_ITEM_NAME && !checkItemPersistentData()) continue;
+			if (attr == MagicItemAttribute.COLOR && ColourLayers.hasDyeLayer(colourLayers)) continue;
 			if (!keysOther.contains(attr)) return false;
 		}
 
@@ -193,6 +197,8 @@ public class MagicItemData {
 		for (MagicItemAttribute attr : keysSelf) {
 			if (ignoredAttributes.contains(attr) || additionalIgnored.contains(attr)) continue;
 			if (attr == MagicItemAttribute.SOULBOUND || attr == MagicItemAttribute.EXPIRATION) continue;
+			// a dye layer's colour is the player's (dyed_color is the COLOR attribute on leather)
+			if (attr == MagicItemAttribute.COLOR && ColourLayers.hasDyeLayer(colourLayers)) continue;
 
 			switch (attr) {
 				case ATTRIBUTES -> {
@@ -258,6 +264,11 @@ public class MagicItemData {
 						String other = ItemParseUtil.getLegacyFromComponent(loreOther.get(i));
 						if (!self.equals(other)) return false;
 					}
+				}
+				case CUSTOM_MODEL_DATA -> {
+					if (!ColourLayers.sameExceptLayers((CustomModelDataValues) itemAttributes.get(attr),
+							(CustomModelDataValues) data.itemAttributes.get(attr), colourLayers))
+						return false;
 				}
 				case MAGIC_ITEM_NAME -> {
 					if (checkItemPersistentData()) continue;

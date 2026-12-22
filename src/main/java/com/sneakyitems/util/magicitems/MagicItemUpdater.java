@@ -366,12 +366,9 @@ public class MagicItemUpdater {
 
         if (magicItemData == null || stackData == null)
             return itemStack;
-        // a player's layer colours don't make a copy outdated, but a layer showing the wrong colour does
-        ItemStack definitionStack = magicItem.getItemStack();
-        if (!magicItem.isTemplatePreserving()
-                && MagicItems.matches(magicItemData,
-                        ColourLayers.withDefinitionColours(compareStack, magicItemData, definitionStack), false)
-                && ColourLayers.showsExpectedColours(itemStack, magicItemData, definitionStack)) {
+        // matching ignores a player's layer colours, but a layer showing the wrong colour still needs the rebuild
+        if (!magicItem.isTemplatePreserving() && MagicItems.matches(magicItemData, compareStack, false)
+                && ColourLayers.showsExpectedColours(itemStack, magicItemData, magicItem.getItemStack())) {
             PerformanceDiagnostics.count("items.stamped");
             return MagicItemDefinitionVersions.ensureStamped(itemStack, definitionVersion);
         }

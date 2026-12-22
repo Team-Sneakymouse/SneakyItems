@@ -140,10 +140,13 @@ item-sneakytoys-stim_clicky_pen:
   legacy update, the re-check queue) carries that key over and puts each recorded colour back on the layer of that
   name, wherever the definition now points it. Layers the definition drops keep their record, so one that comes back
   gets its colour back; new layers start at their default.
-- **No needless rebuilds.** A recoloured copy is not outdated: when the definition's version changes, the copy is
-  compared with every layer at the definition's colour, and it is only re-stamped if the rest matches and each layer
-  already shows its recorded colour (or the default). A copy whose layer shows anything else (a layer came back, a
-  default changed) is rebuilt.
+- **Still the same item.** Matching (`MagicItems.matches` in every form, so MagicSpells item checks and legacy
+  matching too) doesn't compare the colours on a definition's layer targets: a dye layer's colour (`color` on leather)
+  and the declared `custom_model_data` `colors` indices. The rest of the component (floats, strings, flags, other
+  colours) still has to match. Copies coloured alike stack; differently coloured ones don't.
+- **No needless rebuilds.** When the definition's version changes, a copy that matches is only re-stamped if each layer
+  already shows its recorded colour (or the default); one that doesn't (a layer came back, a default changed) is
+  rebuilt.
 - Colour layers are separate from `ignored-attributes`: ignoring `custom-model-data` per copy would keep the whole
   component (floats, flags, strings) from the copy, and `dyed_color` is not a modelled attribute on most items.
 

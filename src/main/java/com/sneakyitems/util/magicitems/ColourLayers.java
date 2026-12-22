@@ -171,6 +171,38 @@ public final class ColourLayers {
 		return null;
 	}
 
+	static boolean hasDyeLayer(List<Layer> layers) {
+		for (Layer layer : layers)
+			if (layer.tint() == Tint.DYE) return true;
+		return false;
+	}
+
+	/**
+	 * True when two {@code custom_model_data} values are equal apart from the {@code colors} entries a layer owns (a
+	 * player's colour there is per copy). Floats, strings, flags and the other colours must be equal; an entry missing
+	 * on one side only matches one missing on the other.
+	 */
+	static boolean sameExceptLayers(@Nullable CustomModelDataValues a, @Nullable CustomModelDataValues b,
+			List<Layer> layers) {
+		if (a == null || b == null) return a == b;
+		Set<Integer> owned = new HashSet<>();
+		for (Layer layer : layers)
+			if (layer.tint() == Tint.CUSTOM_MODEL_DATA) owned.add(layer.index());
+		if (owned.isEmpty()) return a.equals(b);
+		if (!a.getFloats().equals(b.getFloats()) || !a.getStrings().equals(b.getStrings())
+				|| !a.getFlags().equals(b.getFlags()))
+			return false;
+		List<Color> colorsA = a.getColors();
+		List<Color> colorsB = b.getColors();
+		for (int i = 0; i < Math.max(colorsA.size(), colorsB.size()); i++) {
+			if (owned.contains(i)) continue;
+			Color colorA = i < colorsA.size() ? colorsA.get(i) : null;
+			Color colorB = i < colorsB.size() ? colorsB.get(i) : null;
+			if (!java.util.Objects.equals(colorA, colorB)) return false;
+		}
+		return true;
+	}
+
 	/** The chosen colours as stored: {@code rrggbb:Layer name}, in order. Malformed entries are dropped. */
 	static Map<String, Integer> decodeChosen(@Nullable List<String> entries) {
 		Map<String, Integer> chosen = new LinkedHashMap<>();
@@ -185,9 +217,10 @@ public final class ColourLayers {
 		return chosen;
 	}
 
+	/** Sorted by name, so copies coloured alike carry the same record (and stack) whatever order it was set in. */
 	static List<String> encodeChosen(Map<String, Integer> chosen) {
 		List<String> entries = new ArrayList<>(chosen.size());
-		for (Map.Entry<String, Integer> entry : chosen.entrySet())
+		for (Map.Entry<String, Integer> entry : new java.util.TreeMap<>(chosen).entrySet())
 			entries.add(String.format("%06x:%s", entry.getValue() & 0xFFFFFF, entry.getKey()));
 		return entries;
 	}
@@ -304,21 +337,9 @@ public final class ColourLayers {
 	// --- the updater ---
 
 	/**
-	 * {@code stack}, or a copy of it with every layer at the definition's colour, so comparing it with the definition
-	 * looks at everything but the per-copy colours.
-	 */
-	static ItemStack withDefinitionColours(ItemStack stack, MagicItemData definition, @Nullable ItemStack definitionStack) {
-		if (stack == null || definition == null || !definition.hasColourLayers()) return stack;
-		ItemStack copy = stack.clone();
-		for (Layer layer : definition.getColourLayers())
-			write(copy, layer, defaultOf(definitionStack, layer), definitionStack);
-		return copy;
-	}
-
-	/**
 	 * True when every layer of {@code definition} shows on {@code stack} what {@link #restore} would put there: the
-	 * player's chosen colour, else the definition's. A copy that doesn't (a layer came back, a default changed) is
-	 * rebuilt even when the rest still matches.
+	 * player's chosen colour, else the definition's. Matching ignores layer colours, so the updater asks this too: a
+	 * copy that doesn't (a layer came back, a default changed) is rebuilt even when the rest still matches.
 	 */
 	static boolean showsExpectedColours(ItemStack stack, MagicItemData definition, @Nullable ItemStack definitionStack) {
 		if (stack == null || definition == null || !definition.hasColourLayers()) return true;

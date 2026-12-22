@@ -2,7 +2,9 @@ package com.sneakyitems.util.magicitems
 
 import com.sneakyitems.util.magicitems.ColourLayers.Layer
 import com.sneakyitems.util.magicitems.ColourLayers.Tint
+import org.bukkit.Color
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -54,5 +56,19 @@ class ColourLayersParseTest {
         val chosen = linkedMapOf("Barrel" to 0x2B4FD6, "Clip: top" to 0x000000)
         assertEquals(chosen, ColourLayers.decodeChosen(ColourLayers.encodeChosen(chosen)))
         assertEquals(mapOf("Ok" to 0xABCDEF), ColourLayers.decodeChosen(listOf("zzzzzz:Bad", "abc:Short", "abcdef:Ok")))
+        assertEquals(listOf("000001:A", "000002:B"), ColourLayers.encodeChosen(linkedMapOf("B" to 2, "A" to 1)))
+    }
+
+    @Test fun `custom model data compares equal apart from the colours layers own`() {
+        val layers = listOf(Layer("Clip", Tint.CUSTOM_MODEL_DATA, 1))
+        fun values(vararg rgb: Int, floats: List<Float> = listOf(1f)) =
+            CustomModelDataValues(floats, listOf("a"), listOf(), rgb.map { Color.fromRGB(it) })
+
+        assertTrue(ColourLayers.sameExceptLayers(values(0x111111, 0x222222), values(0x111111, 0xFF0000), layers))
+        assertTrue(ColourLayers.sameExceptLayers(values(0x111111), values(0x111111, 0xFF0000), layers))
+        assertFalse(ColourLayers.sameExceptLayers(values(0x111111, 0x222222), values(0x333333, 0x222222), layers))
+        assertFalse(ColourLayers.sameExceptLayers(values(0x111111, 0x222222, 0x444444), values(0x111111, 0x222222), layers))
+        assertFalse(ColourLayers.sameExceptLayers(values(0x111111), values(0x111111, floats = listOf(2f)), layers))
+        assertFalse(ColourLayers.sameExceptLayers(values(0x111111, 0x222222), values(0x111111, 0xFF0000), listOf()))
     }
 }

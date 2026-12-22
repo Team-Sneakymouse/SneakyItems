@@ -123,6 +123,63 @@ class ColourLayersApiTest {
         assertEquals(listOf(0xFFFFFF), colours(item.itemStack))
     }
 
+    @Test fun `a recoloured copy matches its definition in every form of matches`() {
+        define("pen-m1", """
+            type: paper
+            custom-model-data:
+              floats: [3]
+              colors: ["#112233", "#445566", "#778899"]
+            colour-layers:
+              - {name: Barrel, tint: dye}
+              - {name: Clip, tint: custom-model-data, index: 1}
+        """)
+        val definition = SneakyItemsAPI.getByInternalName("pen-m1")!!.magicItemData
+        val pen = SneakyItemsAPI.getItemStack("pen-m1")!!
+        assertTrue(SneakyItemsAPI.setColour(pen, 0, 0xFF0000))
+        assertTrue(SneakyItemsAPI.setColour(pen, 1, 0x00FF00))
+
+        fun assertMatchesEveryWay(stack: ItemStack, expected: Boolean) {
+            assertEquals(expected, MagicItems.matches(definition, stack, false), "attributes")
+            assertEquals(expected, MagicItems.matches(definition, MagicItems.prepare(stack), false), "prepared")
+            assertEquals(expected, definition.matches(MagicItems.getMagicItemDataFromItemStack(stack)), "data")
+            // by name, as MagicSpells' item checks call it: true whatever the colours
+            assertTrue(MagicItems.matches(definition, stack))
+            assertTrue(SneakyItemsAPI.matches(definition, stack))
+            assertTrue(MagicItems.matches(definition, MagicItems.prepare(stack), true))
+        }
+        assertMatchesEveryWay(pen, true)
+        // a spec built on the definition ("pen-m1{...}") inherits its layers
+        assertTrue(MagicItems.matches(MagicItems.getMagicItemDataFromString("""pen-m1{"amount":1}"""), pen, false))
+
+        // colours outside the layers, and the rest of the component, still count
+        val otherColour = pen.clone().apply {
+            editMeta { m -> m.setCustomModelDataComponent(m.customModelDataComponent.apply {
+                colors = listOf(Color.fromRGB(0x112234), Color.fromRGB(0x00FF00), Color.fromRGB(0x778899)) }) }
+        }
+        assertMatchesEveryWay(otherColour, false)
+        val otherFloat = pen.clone().apply {
+            editMeta { m -> m.setCustomModelDataComponent(m.customModelDataComponent.apply { floats = listOf(4f) }) }
+        }
+        assertMatchesEveryWay(otherFloat, false)
+    }
+
+    @Test fun `copies coloured alike stack whatever order the colours were set in`() {
+        define("pen-s1", """
+            type: paper
+            max-stack-size: 16
+            colour-layers:
+              - {name: Barrel, tint: custom-model-data, index: 0}
+              - {name: Clip, tint: custom-model-data, index: 1}
+        """)
+        val first = SneakyItemsAPI.getItemStack("pen-s1")!!
+        val second = SneakyItemsAPI.getItemStack("pen-s1")!!
+        SneakyItemsAPI.setColour(first, 0, 0xFF0000); SneakyItemsAPI.setColour(first, 1, 0x00FF00)
+        SneakyItemsAPI.setColour(second, 1, 0x00FF00); SneakyItemsAPI.setColour(second, 0, 0xFF0000)
+        assertTrue(first.isSimilar(second))
+        SneakyItemsAPI.setColour(second, 0, 0x0000FF)
+        assertFalse(first.isSimilar(second))
+    }
+
     @Test fun `a recoloured copy is only re-stamped when nothing but the definition's version changed`() {
         val body = """
             type: paper

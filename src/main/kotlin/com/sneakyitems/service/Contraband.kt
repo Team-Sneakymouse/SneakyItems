@@ -8,6 +8,7 @@ import com.sneakyitems.util.magicitems.MagicItemData.MagicItemAttribute
 import com.sneakyitems.util.magicitems.MagicItemDefinitionVersions
 import com.sneakyitems.util.magicitems.MagicItems
 import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.persistence.PersistentDataContainerView
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.NamespacedKey
@@ -33,7 +34,13 @@ internal object Contraband {
 
     internal var rules: ContrabandRules = ContrabandRules.BUILT_IN
 
-    fun markKey(): NamespacedKey = MagicItemBehaviorKeys.key(ItemPdcKeys.PERMANENT_PREFIX + MARK)
+    /** Always this key, whichever namespace the last owner registered under: other plugins read and write it too. */
+    val markKey = NamespacedKey("magicspells", ItemPdcKeys.PERMANENT_PREFIX + MARK)
+
+    /** Also under the active namespace, where permanent data of a definition is written. */
+    private fun marked(data: PersistentDataContainerView): Boolean =
+        data.get(markKey, PersistentDataType.STRING) == YES ||
+            data.get(MagicItemBehaviorKeys.key(ItemPdcKeys.PERMANENT_PREFIX + MARK), PersistentDataType.STRING) == YES
 
     /**
      * Whether [stack] itself is contraband: it is marked, or it is an item the rules or its definition name. The last
@@ -42,11 +49,10 @@ internal object Contraband {
     fun isContraband(stack: ItemStack?): Boolean {
         if (stack == null || stack.isEmpty) return false
         val data = stack.persistentDataContainer
-        if (data.get(markKey(), PersistentDataType.STRING) == YES) return true
+        if (marked(data)) return true
         if (rules.keys.any(data::has)) return true
         val id = MagicItemBehaviorKeys.readMagicItemName(stack) ?: return false
-        return rules.lists(id) || MagicItems.getMagicItemByInternalName(id)?.itemStack
-            ?.persistentDataContainer?.get(markKey(), PersistentDataType.STRING) == YES
+        return rules.lists(id) || MagicItems.getMagicItemByInternalName(id)?.itemStack?.let { marked(it.persistentDataContainer) } == true
     }
 
     /** The first contraband in [stack]: itself, or something packed in it at any depth. */
@@ -79,10 +85,10 @@ internal object Contraband {
         val stack = item.itemStack.clone()
         val meta = stack.itemMeta ?: return
         val data = meta.persistentDataContainer
-        val declared = data.get(markKey(), PersistentDataType.STRING) == YES
+        val declared = marked(data)
         if (!declared && !rules.lists(internalName)) return
         val attributes = item.magicItemData
-        data.set(markKey(), PersistentDataType.STRING, YES)
+        data.set(markKey, PersistentDataType.STRING, YES)
         val permanent = HashMap<String, String>()
         attributes.getAttribute<Map<String, String>>(MagicItemAttribute.PERMANENT_DATA)?.let(permanent::putAll)
         permanent[MARK] = YES
@@ -100,8 +106,8 @@ internal object Contraband {
     fun mark(stack: ItemStack): Boolean {
         val meta = stack.itemMeta ?: return false
         val lore = withLine(meta.lore())
-        if (lore == null && meta.persistentDataContainer.get(markKey(), PersistentDataType.STRING) == YES) return false
-        meta.persistentDataContainer.set(markKey(), PersistentDataType.STRING, YES)
+        if (lore == null && meta.persistentDataContainer.get(markKey, PersistentDataType.STRING) == YES) return false
+        meta.persistentDataContainer.set(markKey, PersistentDataType.STRING, YES)
         lore?.let(meta::lore)
         stack.itemMeta = meta
         return true

@@ -43,7 +43,7 @@ class ContrabandTest {
 
     private fun lore(stack: ItemStack) = stack.itemMeta.lore().orEmpty().map { PlainTextComponentSerializer.plainText().serialize(it) }
 
-    private fun marked(stack: ItemStack) = stack.persistentDataContainer.has(Contraband.markKey(), PersistentDataType.STRING)
+    private fun marked(stack: ItemStack) = stack.persistentDataContainer.has(Contraband.markKey, PersistentDataType.STRING)
 
     /** A copy as it was handed out before the mark: the same item without mark, line and today's version. */
     private fun oldCopy(id: String, vararg lore: String): ItemStack = ItemStack(Material.PAPER).apply {
@@ -125,6 +125,19 @@ class ContrabandTest {
         assertEquals(listOf("This item is CONTRABAND."), lore(stack))
         assertFalse(SneakyItemsAPI.markContraband(stack))
         assertEquals(1, lore(stack).size)
+    }
+
+    @Test fun `a mark still counts after another plugin registered under its own namespace`() {
+        val stack = ItemStack(Material.FLINT)
+        SneakyItemsAPI.markContraband(stack)
+        val was = com.sneakyitems.util.magicitems.MagicItemBehaviorKeys.getPdcNamespace()
+        try {
+            com.sneakyitems.util.magicitems.MagicItemBehaviorKeys.setPdcNamespace("elsewhere")
+            assertTrue(SneakyItemsAPI.isContraband(stack))
+            assertFalse(SneakyItemsAPI.markContraband(stack))
+        } finally {
+            com.sneakyitems.util.magicitems.MagicItemBehaviorKeys.setPdcNamespace(was)
+        }
     }
 
     @Test fun `contraband is found in a box in a bag, and what isn't there isn't`() {

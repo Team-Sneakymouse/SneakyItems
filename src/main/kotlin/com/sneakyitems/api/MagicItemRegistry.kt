@@ -44,6 +44,7 @@ object MagicItemRegistry {
         }
         namespaceByOwner[owner] = pdcNamespace
         SneakyItemsPlatform.applyOwnerNamespace(pdcNamespace)
+        com.sneakyitems.service.Contraband.applyTo(internalName, item)
         val parsed = stampFromStackIfNeeded(internalName, item) ?: return false
         MagicItems.getMagicItems()[internalName] = parsed
         ownersByName[internalName] = owner

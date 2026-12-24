@@ -1,0 +1,120 @@
+# What counts as contraband in the city, besides items whose own definition says so (README, "Contraband").
+# One rule per line, # starts a comment:
+#   item <id>             a magic item; <id> may end in * for every id that starts with it
+#   key <namespace:key>   any stack that carries this data key: items a plugin builds itself, without a magic item id
+#   contents <namespace:key>   where a plugin packs items inside an item (ItemStack.serializeItemsAsBytes)
+# Shown to Rob as a table in the workspace's notes/contraband; keep the two in step.
+
+# --- explosives and throwables
+item item-dynamite
+item item-superdynamite
+item item-dynamitecake
+item item-molotov
+item item-seafoam
+item item-ratbomb
+item item-ratbomblit
+item item-smokebomb
+item item-smokebomblit
+item item-spideregg
+item item-sneakycrime-stink-bomb
+
+# --- drugs. Weed is whatever holds a strain: seeds, buds, trim, kief, rosin, joints, blunts, roaches, edibles, filled
+# carts, and pipes, bongs, pens and grinders while something is in them. Empty tools, papers and lighters are clean.
+key sneakydrugs:weed_data
+key sneakydrugs:weed_load
+key sneakydrugs:weed_kief
+key sneakydrugs:drug
+item item-swammiex
+item item-dragondust
+item item-burntmuk
+item item-sneakyvices-hollowpipe
+item item-sneakyvices-scale
+item item-sneakyvices-queens_kiss
+item item-sneakyvices-bandito_crumbs
+item item-sneakyvices-nexus_drops
+
+# --- dark arts
+item item-blood
+item item-soulstone
+item item-flaskofcorruption
+item item-scrollofnecromancy
+item item-scrollofkillerrabbit
+item item-scrollofmonkeybusiness
+
+# --- burglary, stolen and counterfeit goods
+item item-skeletonkey
+item item-sneakycrime-lockpick
+item item-stolengoods
+item item-stolengoldbar
+item item-chocolategoldencoin
+
+# --- the godfather's guns
+item item-manners
+item item-flintlock
+item item-blunderbuss
+
+# --- blades and their cases (SneakyKnives), every finish
+item item-knifecase-basic
+item item-knifecase-golden
+item item-ironspellblade*
+item item-darkhope*
+item item-magehunterkris*
+item item-chedderstorm*
+item item-blackiceblade*
+item item-demonedge*
+item item-lichkingsblade*
+item item-gutterblade*
+item item-azveltariandagger*
+item item-nightshade*
+item item-twilightsedge*
+item item-thedeep*
+item item-lizardshank*
+item item-heavydagger*
+item item-irondagger*
+item item-metaldagger*
+item item-steeldagger*
+item item-stonedagger*
+item item-woodendagger*
+item item-holyknife*
+item item-holeyknife*
+item item-boxcutterknife*
+item item-penknife*
+item item-gunknife*
+item item-kitchenknife*
+item item-slumsknife*
+item item-plasticknife*
+item item-scissorknife*
+item item-leafblade*
+item item-armknife*
+item item-scalpelknife*
+item item-pushdaggerknife*
+item item-karambitknife*
+item item-skateknife*
+item item-clawknife*
+item item-morlockknife*
+item item-butterknife*
+item item-butterbladeknife*
+item item-pizzacutter*
+item item-energyknifeyellow*
+item item-energyknifegreen*
+item item-energyknifered*
+item item-energyknifepurple*
+item item-energyknifeblack*
+item item-energyknifeblue*
+item item-lightknife*
+item item-fireknife*
+item item-arcaneknife*
+item item-cheeseblade*
+item item-corkknife*
+item item-darkknife*
+item item-iceknife*
+item item-earthknife*
+item item-daghersknife*
+item item-daghisknife*
+item item-dagkoboldsknife*
+
+# --- packed items
+contents sneakyfurniture:contents
+contents sneakyfurniture:stash
+contents sneakyfurniture:mug_contents
+contents sneakywrappingpaper:contents

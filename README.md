@@ -328,6 +328,10 @@ A definition that is contraband gets the mark and, unless its lore says it alrea
 CONTRABAND." when it is registered. Its version changes with that, so copies players hold are rebuilt like after any
 other change and stack with new ones. Until then a copy without the mark counts by its id.
 
+The lore line alone marks nothing; an item that has only that is reported in the console when it is registered. A new
+item says it in its own definition, so its plugin stays the one place that describes it. `contraband.txt` is for the
+items that were there before the mark, and for those known by a data key.
+
 Ask with `SneakyItemsAPI.isContraband(stack)` for the item itself, or `contrabandIn(stack)` for what a player hands over:
 that also looks inside boxes, bundles, wrapped presents and furniture with something in it, at any depth, and returns the
 contraband it found. A plugin that packs items inside an item of its own adds its data key as a `contents` line.

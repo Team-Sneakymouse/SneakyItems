@@ -1,5 +1,6 @@
 package com.sneakyitems.service
 
+import com.sneakyitems.platform.SneakyItemsPlatform
 import com.sneakyitems.util.ItemPdcKeys
 import com.sneakyitems.util.ItemParseUtil
 import com.sneakyitems.util.magicitems.MagicItem
@@ -32,7 +33,7 @@ internal object Contraband {
     private val SAID = Regex("(?i)^\\s*(this item is )?contraband\\.")
     private val plain = PlainTextComponentSerializer.plainText()
 
-    internal var rules: ContrabandRules = ContrabandRules.BUILT_IN
+    private val rules = ContrabandRules.BUILT_IN
 
     /** Always this key, whichever namespace the last owner registered under: other plugins read and write it too. */
     val markKey = NamespacedKey("magicspells", ItemPdcKeys.PERMANENT_PREFIX + MARK)
@@ -86,7 +87,13 @@ internal object Contraband {
         val meta = stack.itemMeta ?: return
         val data = meta.persistentDataContainer
         val declared = marked(data)
-        if (!declared && !rules.lists(internalName)) return
+        if (!declared && !rules.lists(internalName)) {
+            // the lore alone marks nothing: regular NPCs would go on buying it
+            if (withLine(meta.lore()) == null) SneakyItemsPlatform.error(
+                "Magic item '$internalName' says CONTRABAND in its lore but isn't marked: add permanent data $MARK: \"$YES\" to its definition.",
+            )
+            return
+        }
         val attributes = item.magicItemData
         data.set(markKey, PersistentDataType.STRING, YES)
         val permanent = HashMap<String, String>()

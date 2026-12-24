@@ -154,7 +154,9 @@ public class DataComponentsHandler {
 		String itemAsString = item.getType().getKey() + trimmed;
 		try {
 			ItemStack parsed = Bukkit.getItemFactory().createItemStack(itemAsString);
-			item.copyDataFrom(parsed, type -> true);
+			// only what the string sets: copyDataFrom also copies the type's own defaults, which would put the plain
+			// model, an empty lore and the default stack size back over what the definition already set
+			item.copyDataFrom(parsed, parsed::isDataOverridden);
 		} catch (IllegalArgumentException e) {
 			SneakyItemsPlatform.error("Invalid magic item components '" + components + "': " + e.getMessage());
 			DebugHandler.debugIllegalArgumentException(e);

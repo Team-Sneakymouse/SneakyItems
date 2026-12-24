@@ -310,6 +310,32 @@ disables, and when SneakyItems disables; registering the same owner + group id a
 `SneakyItemsAPI` lookups take the internal name. "Inventory" (`inInventory`, `findSlots`, `count`) means the main
 inventory plus the offhand; armor slots (`wearing`, optionally one slot) and the cursor don't count.
 
+### Contraband
+
+One mark says an item is contraband: permanent data `contraband: "true"`, on a stack
+`magicspells:magicspellpermanentdata_contraband`. Regular NPCs don't buy such an item (SneakyNPCs); nothing else reacts
+to the mark, so carrying it is no crime by itself.
+
+An item is contraband when any of these says so:
+
+- its definition: `contraband: "true"` under `permanent-data` / `pdc-permanent`, or
+  `TemplateItemOptions().permanentData("contraband", "true")`;
+- [`contraband.txt`](src/main/resources/contraband.txt) in the jar, by item id (`item-knife*` for every id that starts so)
+  or by a data key that only contraband carries, for items without a magic item id such as weed;
+- the mark on the stack itself, set with `SneakyItemsAPI.markContraband(stack)` by a plugin that builds its own stacks.
+
+A definition that is contraband gets the mark and, unless its lore says it already, the lore line "This item is
+CONTRABAND." when it is registered. Its version changes with that, so copies players hold are rebuilt like after any
+other change and stack with new ones. Until then a copy without the mark counts by its id.
+
+The lore line alone marks nothing; an item that has only that is reported in the console when it is registered. A new
+item says it in its own definition, so its plugin stays the one place that describes it. `contraband.txt` is for the
+items that were there before the mark, and for those known by a data key.
+
+Ask with `SneakyItemsAPI.isContraband(stack)` for the item itself, or `contrabandIn(stack)` for what a player hands over:
+that also looks inside boxes, bundles, wrapped presents and furniture with something in it, at any depth, and returns the
+contraband it found. A plugin that packs items inside an item of its own adds its data key as a `contents` line.
+
 ### On the ground and in item frames
 
 Every magic item must sit right in an item frame and on the ground, and be as big on the ground as in a hand

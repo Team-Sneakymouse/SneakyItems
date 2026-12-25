@@ -44,6 +44,7 @@ object MagicItemRegistry {
         }
         namespaceByOwner[owner] = pdcNamespace
         SneakyItemsPlatform.applyOwnerNamespace(pdcNamespace)
+        com.sneakyitems.service.Contraband.applyTo(internalName, item)
         val parsed = stampFromStackIfNeeded(internalName, item) ?: return false
         MagicItems.getMagicItems()[internalName] = parsed
         ownersByName[internalName] = owner
@@ -116,6 +117,73 @@ object MagicItemRegistry {
             com.sneakyitems.util.magicitems.MagicItemDefinitionVersions.fingerprintString(data.toString()),
         )
         return if (register(owner, pdcNamespace, internalName, magicItem)) magicItem else null
+    }
+
+    /**
+     * Template-preserving registration: the definition stack is an exact clone of [template] (every data component,
+     * including data outside Bukkit's PDC such as CraftEngine's root `custom_data` id), stamped with the magic-item
+     * name, [options]' permanent data and a version hashed from the stamped template's serialized bytes.
+     * Held copies are rebuilt from that clone whenever the version differs; see [MagicItem.isTemplatePreserving].
+     */
+    @JvmStatic
+    fun registerTemplate(
+        owner: Plugin,
+        pdcNamespace: String,
+        internalName: String,
+        template: ItemStack,
+        options: TemplateItemOptions,
+    ): MagicItem? {
+        if (template.type.isAir) return null
+        SneakyItemsPlatform.applyOwnerNamespace(pdcNamespace)
+        val stack = template.clone()
+        stack.amount = 1
+        val meta = stack.itemMeta ?: return null
+        val pdc = meta.persistentDataContainer
+        pdc.remove(com.sneakyitems.util.magicitems.MagicItemBehaviorKeys.magicItemVersion())
+        pdc.set(
+            com.sneakyitems.util.magicitems.MagicItemBehaviorKeys.magicItem(),
+            org.bukkit.persistence.PersistentDataType.STRING,
+            internalName,
+        )
+        for ((key, value) in options.permanentData) {
+            pdc.set(
+                com.sneakyitems.util.magicitems.MagicItemBehaviorKeys.key(
+                    com.sneakyitems.util.ItemPdcKeys.PERMANENT_PREFIX + key,
+                ),
+                org.bukkit.persistence.PersistentDataType.STRING,
+                value,
+            )
+        }
+        stack.itemMeta = meta
+
+        // read from a throwaway clone: the lookup caches by stack
+        val data = MagicItems.getMagicItemDataFromItemStack(stack.clone())?.clone() ?: return null
+        data.setAttribute(
+            com.sneakyitems.util.magicitems.MagicItemData.MagicItemAttribute.MAGIC_ITEM_NAME,
+            internalName,
+        )
+        data.ignoredAttributes.addAll(options.ignoredAttributes)
+
+        val magicItem = MagicItem(stack, data)
+        magicItem.isTemplatePreserving = true
+        com.sneakyitems.util.magicitems.MagicItemDefinitionVersions.applyToMagicItem(
+            magicItem,
+            templateFingerprint(stack, options),
+        )
+        return if (register(owner, pdcNamespace, internalName, magicItem)) magicItem else null
+    }
+
+    /**
+     * Hash of the stamped template's bytes plus the per-copy attribute set (permanent data is in the bytes).
+     * The bytes include the server's DataVersion, so a Minecraft/Paper data version bump changes every template
+     * version and rebuilds each held copy once. Accepted: a rebuild keeps all per-copy state.
+     */
+    private fun templateFingerprint(stamped: ItemStack, options: TemplateItemOptions): Long {
+        val bytes = java.util.Base64.getEncoder().encodeToString(stamped.serializeAsBytes())
+        val ignored = options.ignoredAttributes.map { it.name }.sorted()
+        return com.sneakyitems.util.magicitems.DefinitionFingerprinter.fingerprintValue(
+            mapOf("kind" to "template-v1", "template" to bytes, "ignored" to ignored),
+        )
     }
 
     @JvmStatic

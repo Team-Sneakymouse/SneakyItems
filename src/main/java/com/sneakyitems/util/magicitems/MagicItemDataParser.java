@@ -620,6 +620,12 @@ public class MagicItemDataParser {
 								}
 							}
 							break;
+						case "colourlayers":
+						case "colour-layers":
+						case "colour_layers":
+							data.setColourLayers(ColourLayers.parse(gson.fromJson(value, Object.class), str,
+								SneakyItemsPlatform::error));
+							break;
 						case "strictenchants":
 						case "strict-enchants":
 						case "strict_enchants":

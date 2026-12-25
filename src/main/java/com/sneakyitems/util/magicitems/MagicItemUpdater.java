@@ -366,7 +366,9 @@ public class MagicItemUpdater {
 
         if (magicItemData == null || stackData == null)
             return itemStack;
-        if (MagicItems.matches(magicItemData, compareStack, false)) {
+        // matching ignores a player's layer colours, but a layer showing the wrong colour still needs the rebuild
+        if (!magicItem.isTemplatePreserving() && MagicItems.matches(magicItemData, compareStack, false)
+                && ColourLayers.showsExpectedColours(itemStack, magicItemData, magicItem.getItemStack())) {
             PerformanceDiagnostics.count("items.stamped");
             return MagicItemDefinitionVersions.ensureStamped(itemStack, definitionVersion);
         }
@@ -504,6 +506,9 @@ public class MagicItemUpdater {
 
         meta.getPersistentDataContainer().set(VERSION_KEY, PersistentDataType.LONG, magicItem.getDefinitionVersion());
         updatedItem.setItemMeta(meta);
+
+        // the player's colours came across with the PDC above; put them back on the layers the definition has now
+        ColourLayers.restore(updatedItem, definition, magicItem.getItemStack());
 
         if (countItemUpdates)
             itemUpdateCount += amount;

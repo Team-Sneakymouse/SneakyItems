@@ -38,6 +38,11 @@ public class MagicItemData {
 	private final EnumMap<MagicItemAttribute, Object> itemAttributes = new EnumMap<>(MagicItemAttribute.class);
 	private final EnumSet<MagicItemAttribute> blacklistedAttributes = EnumSet.noneOf(MagicItemAttribute.class);
 	private final EnumSet<MagicItemAttribute> ignoredAttributes = EnumSet.noneOf(MagicItemAttribute.class);
+	/**
+	 * Definition-level, like the ignored attributes: never read from a stack. In {@link #matches} the colours on these
+	 * layers' targets are per copy and not compared.
+	 */
+	private List<ColourLayers.Layer> colourLayers = List.of();
 
 	private boolean strictEnchantLevel = true;
 	private boolean strictDurability = true;
@@ -74,6 +79,19 @@ public class MagicItemData {
 
 	public EnumSet<MagicItemAttribute> getIgnoredAttributes() {
 		return ignoredAttributes;
+	}
+
+	/** The definition's colour layers in order (see {@link ColourLayers}); empty when it declares none. */
+	public List<ColourLayers.Layer> getColourLayers() {
+		return colourLayers;
+	}
+
+	public void setColourLayers(List<ColourLayers.Layer> layers) {
+		colourLayers = layers == null ? List.of() : List.copyOf(layers);
+	}
+
+	public boolean hasColourLayers() {
+		return !colourLayers.isEmpty();
 	}
 
 	public boolean isStrictEnchantLevel() {
@@ -168,6 +186,7 @@ public class MagicItemData {
 			if (attr == MagicItemAttribute.TAGS) continue;
 			if (attr == MagicItemAttribute.SOULBOUND || attr == MagicItemAttribute.EXPIRATION) continue;
 			if (attr == MagicItemAttribute.MAGIC_ITEM_NAME && !checkItemPersistentData()) continue;
+			if (attr == MagicItemAttribute.COLOR && ColourLayers.hasDyeLayer(colourLayers)) continue;
 			if (!keysOther.contains(attr)) return false;
 		}
 
@@ -178,6 +197,8 @@ public class MagicItemData {
 		for (MagicItemAttribute attr : keysSelf) {
 			if (ignoredAttributes.contains(attr) || additionalIgnored.contains(attr)) continue;
 			if (attr == MagicItemAttribute.SOULBOUND || attr == MagicItemAttribute.EXPIRATION) continue;
+			// a dye layer's colour is the player's (dyed_color is the COLOR attribute on leather)
+			if (attr == MagicItemAttribute.COLOR && ColourLayers.hasDyeLayer(colourLayers)) continue;
 
 			switch (attr) {
 				case ATTRIBUTES -> {
@@ -244,6 +265,11 @@ public class MagicItemData {
 						if (!self.equals(other)) return false;
 					}
 				}
+				case CUSTOM_MODEL_DATA -> {
+					if (!ColourLayers.sameExceptLayers((CustomModelDataValues) itemAttributes.get(attr),
+							(CustomModelDataValues) data.itemAttributes.get(attr), colourLayers))
+						return false;
+				}
 				case MAGIC_ITEM_NAME -> {
 					if (checkItemPersistentData()) continue;
 					if (!itemAttributes.get(attr).equals(data.itemAttributes.get(attr))) return false;
@@ -275,12 +301,13 @@ public class MagicItemData {
 		if (!(o instanceof MagicItemData other)) return false;
 		return itemAttributes.equals(other.itemAttributes)
 			&& ignoredAttributes.equals(other.ignoredAttributes)
-			&& blacklistedAttributes.equals(other.blacklistedAttributes);
+			&& blacklistedAttributes.equals(other.blacklistedAttributes)
+			&& colourLayers.equals(other.colourLayers);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(itemAttributes, ignoredAttributes, blacklistedAttributes);
+		return Objects.hash(itemAttributes, ignoredAttributes, blacklistedAttributes, colourLayers);
 	}
 
 	@Override
@@ -290,6 +317,7 @@ public class MagicItemData {
 		if (!itemAttributes.isEmpty()) data.itemAttributes.putAll(itemAttributes);
 		if (!ignoredAttributes.isEmpty()) data.ignoredAttributes.addAll(ignoredAttributes);
 		if (!blacklistedAttributes.isEmpty()) data.blacklistedAttributes.addAll(blacklistedAttributes);
+		data.colourLayers = colourLayers;
 
 		return data;
 	}
@@ -1106,6 +1134,22 @@ public class MagicItemData {
 				previousAttribute = true;
 			}
 
+			output.append(']');
+			previous = true;
+		}
+
+		if (!colourLayers.isEmpty()) {
+			if (previous) output.append(',');
+			else output.append('{');
+
+			output.append("\"colour-layers\":[");
+			for (int i = 0; i < colourLayers.size(); i++) {
+				ColourLayers.Layer layer = colourLayers.get(i);
+				if (i > 0) output.append(',');
+				output.append("{\"name\":\"").append(TxtUtil.escapeJSON(layer.name())).append('"');
+				if (layer.tint() == ColourLayers.Tint.DYE) output.append(",\"tint\":\"dye\"}");
+				else output.append(",\"tint\":\"custom-model-data\",\"index\":").append(layer.index()).append('}');
+			}
 			output.append(']');
 			previous = true;
 		}

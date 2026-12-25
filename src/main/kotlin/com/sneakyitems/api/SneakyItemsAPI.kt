@@ -1,6 +1,8 @@
 package com.sneakyitems.api
 
 import com.sneakyitems.SneakyItems
+import com.sneakyitems.service.Contraband
+import com.sneakyitems.util.magicitems.ColourLayers
 import com.sneakyitems.util.magicitems.MagicItem
 import com.sneakyitems.util.magicitems.MagicItemData
 import com.sneakyitems.util.magicitems.MagicItems
@@ -179,6 +181,61 @@ object SneakyItemsAPI {
   @JvmStatic
   fun count(player: Player, key: String): Int =
       INVENTORY_SLOTS.sumOf { slot -> player.inventory.getItem(slot)?.takeIf { isItem(it, key) }?.amount ?: 0 }
+
+  // --- contraband (see README, "Contraband") ---
+
+  /**
+   * True when [stack] itself is contraband. Copies made before their item was marked count too. For what a player hands
+   * over use [contrabandIn], which also looks inside boxes and bags. Main thread only.
+   */
+  @JvmStatic
+  fun isContraband(stack: ItemStack?): Boolean = Contraband.isContraband(stack)
+
+  /**
+   * The first contraband in [stack]: [stack] itself, or an item packed in it (a box, a bundle, a wrapped present,
+   * furniture with something in it), at any depth. Null when there is none. Main thread only.
+   */
+  @JvmStatic
+  fun contrabandIn(stack: ItemStack?): ItemStack? = Contraband.firstIn(stack)
+
+  /**
+   * Marks a stack a plugin builds itself, without a definition: the data mark, and the lore line unless its lore says it
+   * already. False when nothing changed. A registered item says `contraband: "true"` in its permanent data instead.
+   */
+  @JvmStatic
+  fun markContraband(stack: ItemStack): Boolean = Contraband.mark(stack)
+
+  // --- colour layers (the definition's `colour-layers:`; see ColourLayers) ---
+
+  /**
+   * The colour layers of [stack] in definition order, with the colour each shows now (`0xRRGGBB`). Empty when [stack]
+   * is not a magic item or its definition declares no colour layers.
+   */
+  @JvmStatic
+  fun colourLayers(stack: ItemStack?): List<ColourLayer> {
+    val definition = definitionOf(stack) ?: return emptyList()
+    return definition.magicItemData.colourLayers.mapIndexed { position, layer ->
+      ColourLayer(layer.name, position, ColourLayers.colourOf(stack!!, layer, definition.itemStack))
+    }
+  }
+
+  /** True when [stack] is a magic item with at least one colour layer. */
+  @JvmStatic
+  fun isColourable(stack: ItemStack?): Boolean = definitionOf(stack)?.magicItemData?.hasColourLayers() == true
+
+  /**
+   * Colours layer [position] (see [ColourLayer.position]) of [stack] in place with [rgb] (`0xRRGGBB`; higher bits are
+   * ignored). The colour stays when SneakyItems rebuilds the stack from its definition. False, and [stack] unchanged,
+   * when [stack] is not a magic item or has no such layer.
+   */
+  @JvmStatic
+  fun setColour(stack: ItemStack?, position: Int, rgb: Int): Boolean {
+    val definition = definitionOf(stack) ?: return false
+    return ColourLayers.set(stack!!, definition, position, rgb)
+  }
+
+  private fun definitionOf(stack: ItemStack?): MagicItem? =
+      keyOf(stack)?.let { MagicItems.getMagicItemByInternalName(it) }
 
   // --- carried magic items (live per-player index; see CarriedItemChangeEvent) ---
   //

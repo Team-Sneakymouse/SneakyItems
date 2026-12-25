@@ -430,6 +430,8 @@ public class MagicItems {
 			}
 		}
 
+		ColourLayers.applyDefaults(item, data);
+
 		return new MagicItem(item, data);
 	}
 
@@ -669,6 +671,7 @@ public class MagicItems {
 					item.setItemMeta(meta);
 				}
 				MagicItem magicItem = new MagicItem(item, itemData);
+				ColourLayers.load(section, item, itemData);
 
 				if (section.isList("ignored-attributes")) {
 					EnumSet<MagicItemAttribute> ignoredAttributes = magicItem.getMagicItemData().getIgnoredAttributes();
@@ -932,6 +935,9 @@ public class MagicItems {
 
 				if (!itemAttributes.isEmpty()) itemData.setAttribute(ATTRIBUTES, itemAttributes);
 			}
+
+			// after the components string, which may set dyed_color or custom_model_data itself
+			ColourLayers.load(section, item, itemData);
 
 			if (section.isList("ignored-attributes")) {
 				List<String> ignoredAttributeStrings = section.getStringList("ignored-attributes");

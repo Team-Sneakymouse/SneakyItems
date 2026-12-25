@@ -27,6 +27,7 @@ down on blocks) are [item rules](#item-rules); the items themselves live in thei
 | `SneakyItemsAPI.carriedCount` / `carries` / `carriedIds` / `refreshCarried`, `com.sneakyitems.events.CarriedItemChangeEvent` | Live index of the magic items a player carries; see [Carried items](#carried-items) |
 | `SneakyItemsAPI.whileCarrying` / `whileHolding`, `com.sneakyitems.api.ItemWatch` / `HeldSlot` | SneakyUtils per-player timer for just the players carrying or holding an item; see [Timers while carrying or holding](#timers-while-carrying-or-holding) |
 | `WatchMembership` (the `whileCarrying` / `whileHolding` overloads that take one) | `entered` / `left` callbacks when a player joins or leaves a watch's timer |
+| `SneakyItemsAPI.colourLayers` / `setColour` / `isColourable`, `com.sneakyitems.api.ColourLayer` | Read and set the player-colourable tints a definition declares; see [Colour layers](#colour-layers) |
 | `SneakyItemsAPI.itemRules`, `ItemRules` / `ItemRuleGroup` / `ItemRuleHooks` | Carry limit, no containers, protected on the ground, drop on leave, unique serials, set down on blocks, shown on the Dashboard; see [Item rules](#item-rules) |
 
 Creative soulbound bypass: `sneakyitems.nosoulbound` **and** Creative mode.
@@ -104,6 +105,50 @@ sees them, then rebuilds them from the definition:
 
 `clearOwner` drops an owner's mappings with its definitions (so register both again on reload); the YAML file's
 mappings and the `legacy-tags on|off` switch are separate and unaffected.
+
+### Colour layers
+
+A definition can name tints players may recolour, for example a pen's barrel and clip. Each layer targets either the
+item's `dyed_color` component (`tint: dye`, at most one per item; the pack's tint source is `minecraft:dye`) or one
+entry of the `custom_model_data` component's `colors` (`tint: custom-model-data`, `index` 0-63; the pack's tint source
+is `minecraft:custom_model_data` with that `index`). Layers are listed in order; their position is how the API names
+them.
+
+```yaml
+item-sneakytoys-stim_clicky_pen:
+  type: paper
+  item-model: lom:sneakytoys_stim_clicky_pen
+  components: "dyed_color=2838486"      # the Barrel's default, #2B4FD6
+  custom-model-data:
+    colors: ["#C0C0C0"]                 # the Clip's default
+  colour-layers:
+    - {name: Barrel, tint: dye}
+    - {name: Clip, tint: custom-model-data, index: 0}
+```
+
+- **Defaults** are the definition's own colour on the target: its `dyed_color` (`color:` on leather items, else a
+  `components:` string) or its `custom-model-data` `colors` entry. Without one, a layer is white (`#FFFFFF`, a tinted
+  texture as drawn), and lower `colors` entries the definition leaves empty are white too. The defaults are written
+  onto the definition's stack, so every copy carries a colour for every layer.
+- **Invalid entries** (no name, a repeated name, an unknown tint, a second `dye` layer, a missing, taken or out-of-range
+  index) are logged and skipped; the item still registers. The `{...}` data-string form reads `colour-layers` too.
+- **API:** `colourLayers(stack)` gives each layer's `name`, `position` and current `rgb` (`0xRRGGBB`), empty when the
+  stack isn't a magic item or has no layers; `setColour(stack, position, rgb)` colours one layer in place and returns
+  false when there is no such layer; `isColourable(stack)`.
+- **Kept through rebuilds.** `setColour` writes the component and records the colour by layer name in the PDC key
+  `sneakyitems:colour_layers` (`rrggbb:Name` strings). A rebuild from the definition (definition change, `/ms reload`,
+  legacy update, the re-check queue) carries that key over and puts each recorded colour back on the layer of that
+  name, wherever the definition now points it. Layers the definition drops keep their record, so one that comes back
+  gets its colour back; new layers start at their default.
+- **Still the same item.** Matching (`MagicItems.matches` in every form, so MagicSpells item checks and legacy
+  matching too) doesn't compare the colours on a definition's layer targets: a dye layer's colour (`color` on leather)
+  and the declared `custom_model_data` `colors` indices. The rest of the component (floats, strings, flags, other
+  colours) still has to match. Copies coloured alike stack; differently coloured ones don't.
+- **No needless rebuilds.** When the definition's version changes, a copy that matches is only re-stamped if each layer
+  already shows its recorded colour (or the default); one that doesn't (a layer came back, a default changed) is
+  rebuilt.
+- Colour layers are separate from `ignored-attributes`: ignoring `custom-model-data` per copy would keep the whole
+  component (floats, flags, strings) from the copy, and `dyed_color` is not a modelled attribute on most items.
 
 ### Magic item clicks
 
@@ -264,6 +309,32 @@ disables, and when SneakyItems disables; registering the same owner + group id a
 
 `SneakyItemsAPI` lookups take the internal name. "Inventory" (`inInventory`, `findSlots`, `count`) means the main
 inventory plus the offhand; armor slots (`wearing`, optionally one slot) and the cursor don't count.
+
+### Contraband
+
+One mark says an item is contraband: permanent data `contraband: "true"`, on a stack
+`magicspells:magicspellpermanentdata_contraband`. Regular NPCs don't buy such an item (SneakyNPCs); nothing else reacts
+to the mark, so carrying it is no crime by itself.
+
+An item is contraband when any of these says so:
+
+- its definition: `contraband: "true"` under `permanent-data` / `pdc-permanent`, or
+  `TemplateItemOptions().permanentData("contraband", "true")`;
+- [`contraband.txt`](src/main/resources/contraband.txt) in the jar, by item id (`item-knife*` for every id that starts so)
+  or by a data key that only contraband carries, for items without a magic item id such as weed;
+- the mark on the stack itself, set with `SneakyItemsAPI.markContraband(stack)` by a plugin that builds its own stacks.
+
+A definition that is contraband gets the mark and, unless its lore says it already, the lore line "This item is
+CONTRABAND." when it is registered. Its version changes with that, so copies players hold are rebuilt like after any
+other change and stack with new ones. Until then a copy without the mark counts by its id.
+
+The lore line alone marks nothing; an item that has only that is reported in the console when it is registered. A new
+item says it in its own definition, so its plugin stays the one place that describes it. `contraband.txt` is for the
+items that were there before the mark, and for those known by a data key.
+
+Ask with `SneakyItemsAPI.isContraband(stack)` for the item itself, or `contrabandIn(stack)` for what a player hands over:
+that also looks inside boxes, bundles, wrapped presents and furniture with something in it, at any depth, and returns the
+contraband it found. A plugin that packs items inside an item of its own adds its data key as a `contents` line.
 
 ### On the ground and in item frames
 

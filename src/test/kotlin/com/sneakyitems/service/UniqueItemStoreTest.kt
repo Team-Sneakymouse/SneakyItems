@@ -30,6 +30,32 @@ class UniqueItemStoreTest {
     assertEquals(store.serial("clip"), loaded.serial("clip"))
   }
 
+  @Test fun `a list saved by an older version loads and is saved the same`() {
+    val file = dir.resolve("unique.yml")
+    val holder = java.util.UUID.randomUUID()
+    val old = """
+      items:
+        clip:
+          serial: serial-1
+          where: HELD
+          holder: $holder
+          world: world
+          x: 1.5
+          y: 64.0
+          z: -3.25
+          since: 1766000000000
+    """.trimIndent() + "\n"
+    Files.writeString(file, old)
+    val store = UniqueItemStore(MockBukkit.createMockPlugin("Consumer"), file.toFile(), listOf("clip")).apply { load() }
+    val state = store.state("clip")
+    assertEquals("serial-1", state.serial)
+    assertEquals(com.sneakyitems.api.UniqueWhere.HELD, state.where)
+    assertEquals(holder, state.holder)
+    assertEquals(1766000000000, store.since("clip"))
+    store.saveNow()
+    assertEquals(old, Files.readString(file))
+  }
+
   @Test fun `saving replaces the file whole`() = assertReplaced {
     it.newSerial("clip")
     MockBukkit.getMock()!!.scheduler.waitAsyncTasksFinished()

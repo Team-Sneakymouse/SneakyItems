@@ -15,6 +15,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -56,7 +57,8 @@ public class ItemExpirationListener implements Listener {
 		ItemStack item = event.getItem();
 		ExpirationResult result = ItemBehaviors.updateExpiresLineIfNeeded(item, player);
 		if (result == ExpirationResult.EXPIRED) {
-			player.getEquipment().setItemInMainHand(null);
+			player.getInventory().setItem(event.getHand() == EquipmentSlot.OFF_HAND
+					? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND, null);
 			event.setCancelled(true);
 		}
 	}
@@ -133,8 +135,11 @@ public class ItemExpirationListener implements Listener {
 		// Pass null owner so ground-item expiry does not fire inventory expire events.
 		ExpirationResult result = ItemBehaviors.updateExpiresLineIfNeeded(item, null);
 		if (result == ExpirationResult.UPDATE) {
-			drop.setItemStack(item);
-			if (owner != null)
+			// On a pickup (owner set) the entity's stack is already edited in place. Setting it would make the server
+			// forget the part that didn't fit.
+			if (owner == null)
+				drop.setItemStack(item);
+			else
 				ItemExpirationScheduler.scheduleFromItem(owner, item);
 		} else if (result == ExpirationResult.EXPIRED) {
 			drop.remove();

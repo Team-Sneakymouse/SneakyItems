@@ -43,6 +43,7 @@ public class MagicItems {
 	private static final Map<String, MagicItem> magicItems = new HashMap<>();
 	/** Cap on cached stacks; without it the cache keeps every stack ever seen for the server's lifetime. */
 	private static final int ITEM_STACK_CACHE_MAX = 20_000;
+	/** Keys are copies: a live stack changes its hash when edited, and then its entry can't be evicted any more. */
 	private static final Map<ItemStack, MagicItemData> itemStackCache = new java.util.LinkedHashMap<>(1024, 0.75f, false) {
 		@Override
 		protected boolean removeEldestEntry(Map.Entry<ItemStack, MagicItemData> eldest) {
@@ -189,7 +190,7 @@ public class MagicItems {
 		data.setAttribute(TYPE, itemStack.getType());
 
 		if (itemStack.getType().isAir()) {
-			itemStackCache.put(itemStack, data);
+			itemStackCache.put(itemStack.clone(), data);
 			return data;
 		}
 
@@ -198,7 +199,7 @@ public class MagicItems {
 
 		ItemMeta meta = itemStack.getItemMeta();
 		if (meta == null) {
-			itemStackCache.put(itemStack, data);
+			itemStackCache.put(itemStack.clone(), data);
 			return data;
 		}
 
@@ -283,7 +284,7 @@ public class MagicItems {
 		// PDC
 		PersistentDataHandler.processMagicItemData(meta, data);
 
-		itemStackCache.put(itemStack, data);
+		itemStackCache.put(itemStack.clone(), data);
 		return data;
 	}
 

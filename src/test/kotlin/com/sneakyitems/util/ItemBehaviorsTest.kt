@@ -2,6 +2,11 @@ package com.sneakyitems.util
 
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
+import org.bukkit.block.BlockFace
+import org.bukkit.event.Event
+import org.bukkit.event.block.Action
+import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 import org.junit.jupiter.api.AfterEach
@@ -206,5 +211,60 @@ class ItemBehaviorsTest {
         assertEquals(true, api.getMethod("hasSoulbound", ItemStack::class.java).invoke(null, item))
         api.getMethod("applySoulbound", ItemStack::class.java, UUID::class.java).invoke(null, item, UUID.randomUUID())
         assertEquals(owner.toString(), item.itemMeta.persistentDataContainer.get(key, PersistentDataType.STRING))
+    }
+
+    /** The server's own pickup: the ground stack is cut to what fits, and restored only if no listener replaced it. */
+    private fun partialPickup(item: ItemStack): ItemStack {
+        val server = MockBukkit.getMock()!!
+        MockBukkit.load(com.sneakyitems.SneakyItems::class.java)
+        val player = server.addPlayer()
+        val real = player.world.dropItem(player.location, item)
+        var ground = item.clone().apply { amount = 4 }
+        val held = ground
+        val drop = object : org.bukkit.entity.Item by real {
+            override fun getItemStack() = ground
+            override fun setItemStack(stack: ItemStack) { ground = stack.clone() }
+        }
+        val event = org.bukkit.event.entity.EntityPickupItemEvent(player, drop, 60)
+        server.pluginManager.callEvent(event)
+        assertFalse(event.isCancelled)
+        if (ground === held) ground.amount = 4 + 60
+        return ground
+    }
+
+    private fun expiring(material: Material, deadline: Long) = ItemStack(material).apply {
+        editMeta {
+            it.persistentDataContainer.set(NamespacedKey.fromString("magicspells:expires_at")!!,
+                PersistentDataType.LONG, deadline)
+        }
+    }
+
+    @Test fun `partial pickup keeps the rest of a plain stack`() {
+        assertEquals(64, partialPickup(ItemStack(Material.DIRT, 64)).amount)
+    }
+
+    @Test fun `partial pickup keeps the rest of an expiring stack and updates its line`() {
+        val item = expiring(Material.DIRT, System.currentTimeMillis() + 600000).apply { amount = 64 }
+        val rest = partialPickup(item)
+        assertEquals(64, rest.amount)
+        assertEquals(1, rest.lore()!!.size)
+    }
+
+    @Test fun `using an expired item removes it from the hand that used it`() {
+        val server = MockBukkit.getMock()!!
+        MockBukkit.load(com.sneakyitems.SneakyItems::class.java)
+        val player = server.addPlayer()
+        val other = ItemStack(Material.DIAMOND, 3)
+        for (hand in listOf(EquipmentSlot.OFF_HAND, EquipmentSlot.HAND)) {
+            val otherHand = if (hand == EquipmentSlot.HAND) EquipmentSlot.OFF_HAND else EquipmentSlot.HAND
+            player.inventory.setItem(hand, expiring(Material.STONE, 1L))
+            player.inventory.setItem(otherHand, other)
+            val event = PlayerInteractEvent(player, Action.RIGHT_CLICK_AIR, player.inventory.getItem(hand),
+                null, BlockFace.SELF, hand)
+            server.pluginManager.callEvent(event)
+            assertEquals(Event.Result.DENY, event.useItemInHand())
+            assertTrue(player.inventory.getItem(hand).isEmpty, "$hand")
+            assertEquals(other, player.inventory.getItem(otherHand), "$otherHand")
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.sneakyitems.service
 
 import com.sneakyitems.api.UniqueItemState
 import com.sneakyitems.api.UniqueWhere
+import com.sneakyutils.util.io.AtomicFiles
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.configuration.file.YamlConfiguration
@@ -136,14 +137,14 @@ class UniqueItemStore(
   /** Snapshot on the server thread, write off it (synchronously while [plugin] is disabling). */
   fun save() {
     pending = snapshot()
-    val write = Runnable { synchronized(file) { val t = pending; file.parentFile?.mkdirs(); file.writeText(t) } }
+    val write = Runnable { synchronized(file) { AtomicFiles.writeUtf8(file.toPath(), pending) } }
     if (plugin.isEnabled) Bukkit.getScheduler().runTaskAsynchronously(plugin, write) else write.run()
   }
 
   /** Writes now, on this thread. */
   fun saveNow() {
     pending = snapshot()
-    synchronized(file) { file.parentFile?.mkdirs(); file.writeText(pending) }
+    synchronized(file) { AtomicFiles.writeUtf8(file.toPath(), pending) }
   }
 
   private fun snapshot(): String {

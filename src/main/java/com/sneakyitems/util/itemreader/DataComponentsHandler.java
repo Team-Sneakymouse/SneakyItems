@@ -148,8 +148,8 @@ public class DataComponentsHandler {
 		if (components == null || components.isBlank()) return;
 
 		String trimmed = components.trim();
-		if (!trimmed.startsWith("[")) trimmed = '[' + trimmed;
-		if (!trimmed.endsWith("]")) trimmed = trimmed + ']';
+		// a bare string can end with a list's own ']' (attribute_modifiers=[...]), so only the start says whether it's wrapped
+		if (!trimmed.startsWith("[")) trimmed = '[' + trimmed + ']';
 
 		String itemAsString = item.getType().getKey() + trimmed;
 		try {

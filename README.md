@@ -344,6 +344,22 @@ Ask with `SneakyItemsAPI.isContraband(stack)` for the item itself, or `contraban
 that also looks inside boxes, bundles, wrapped presents and furniture with something in it, at any depth, and returns the
 contraband it found. A plugin that packs items inside an item of its own adds its data key as a `contents` line.
 
+### Taking placed things down in bulk
+
+A plugin whose players put up magic items (light bulbs, trees) can let staff take them all down, with everything going
+back to its owners. `com.sneakyitems.returns.Takedown` does the subcommand (`<radius | all>`, `confirm`, `status`,
+`stop`), the count, the confirm (60 seconds, only for who asked), the work a few things at a time, and the orders that
+stand for what isn't loaded. The plugin describes its things (`TakedownSource`, `TakedownThing`), checks its own
+permission, and:
+
+- passes every thing that loads to `arrived`;
+- removes a thing that loads although `settled(piece)` is true: it was paid for, and a crash brought it back;
+- stamps things with the time they're put up (`placedAt`), so an order never touches what's put up after it.
+
+What's owed is in `data/returns.log`, on disk before a thing goes. `Returns` puts it into the bag of the character that
+owned it, now or when they next play it, in survival, without a menu open. What doesn't fit waits; nothing is dropped.
+A thing whose owner isn't known stays up.
+
 ### On the ground and in item frames
 
 Every magic item must sit right in an item frame and on the ground, and be as big on the ground as in a hand

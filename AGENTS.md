@@ -40,6 +40,9 @@ src/main/kotlin/com/sneakyitems/
   service/ItemRulesService.kt       # itemRules groups: carry limit, no containers, ground, leave, unique, placing
   service/UniqueItemStore.kt        # unique items' live serial + last place, data/unique/<owner>-<group>.yml
   service/TrackedUniqueItems.kt     # tracked unique groups as SneakyUtils TrackedThings (the Dashboard's map)
+  returns/ReturnsBook.kt            # journal data/returns.log: who is owed what for things that were taken down
+  returns/Returns.kt                # puts it into the owners' bags, once, when they play that character
+  returns/Takedown.kt               # staff take down all of a plugin's placed things (count, confirm, orders that stand)
   commands/SneakyItemsCommand.kt    # /sneakyitems reload | legacy-tags
 src/main/java/com/sneakyitems/
   platform/SneakyItemsPlatform.java

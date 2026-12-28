@@ -237,6 +237,11 @@ public final class ColourLayers {
 		applyDefaults(item, data);
 	}
 
+	/** Writes each layer's default ({@code rgbs}, in the same order) onto a definition's {@code item}. */
+	public static void writeDefaults(ItemStack item, List<Layer> layers, List<Integer> rgbs) {
+		for (int i = 0; i < layers.size(); i++) write(item, layers.get(i), rgbs.get(i), null);
+	}
+
 	/**
 	 * Gives every layer of {@code data} a colour on the definition's {@code item}: layers without one get white (and
 	 * lower {@code colors} indices the definition left empty too). The definition's custom model data attribute is
@@ -331,6 +336,25 @@ public final class ColourLayers {
 		chosen.put(layer.name(), colour);
 		List<String> encoded = encodeChosen(chosen);
 		stack.editMeta(meta -> meta.getPersistentDataContainer().set(CHOSEN_KEY, PersistentDataType.LIST.strings(), encoded));
+		return true;
+	}
+
+	/**
+	 * Gives layer {@code position} of {@code stack} the definition's own colour back and forgets the player's choice, so
+	 * the copy is like a fresh one again. False when the definition has no such layer.
+	 */
+	public static boolean reset(ItemStack stack, MagicItem definition, int position) {
+		List<Layer> layers = definition.getMagicItemData().getColourLayers();
+		if (position < 0 || position >= layers.size()) return false;
+		Layer layer = layers.get(position);
+		write(stack, layer, defaultOf(definition.getItemStack(), layer), definition.getItemStack());
+		Map<String, Integer> chosen = chosen(stack);
+		if (chosen.remove(layer.name()) == null) return true;
+		List<String> encoded = encodeChosen(chosen);
+		stack.editMeta(meta -> {
+			if (encoded.isEmpty()) meta.getPersistentDataContainer().remove(CHOSEN_KEY);
+			else meta.getPersistentDataContainer().set(CHOSEN_KEY, PersistentDataType.LIST.strings(), encoded);
+		});
 		return true;
 	}
 

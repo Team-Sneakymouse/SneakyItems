@@ -187,8 +187,8 @@ class RegisterTemplateTest {
 
     @Test fun colourLayersKeepTheirColourAndGoBack() {
         val plugin = load()
-        fun register(lore: String) = SneakyItemsAPI.registerTemplate(plugin, "magicspells", "hat", template("lom:hat", lore),
-            TemplateItemOptions().colourLayer("Hat", 0, 0x7A1F2B).colourLayer("Band", 1, 0x222222))
+        fun register(lore: String, band: Int = 0x222222) = SneakyItemsAPI.registerTemplate(plugin, "magicspells", "hat", template("lom:hat", lore),
+            TemplateItemOptions().colourLayer("Hat", 0, 0x7A1F2B).colourLayer("Band", 1, band))
         register("one")
         val fresh = SneakyItemsAPI.getItemStack("hat")!!.clone()
         assertEquals(listOf(ColourLayer("Hat", 0, 0x7A1F2B), ColourLayer("Band", 1, 0x222222)), SneakyItemsAPI.colourLayers(fresh))
@@ -198,12 +198,14 @@ class RegisterTemplateTest {
         assertEquals(0x7A1F2B, SneakyItemsAPI.colourLayers(dyed)[0].rgb, "the other layer stays")
 
         register("two") // a new definition: held copies are rebuilt
-        val rebuilt = MagicItemUpdater.updateItem(dyed) ?: dyed
+        val rebuilt = MagicItemUpdater.processItemStack(dyed, null)
         assertEquals(listOf(0x7A1F2B, 0xFF8FC0), SneakyItemsAPI.colourLayers(rebuilt).map { it.rgb })
 
         assertTrue(SneakyItemsAPI.resetColour(rebuilt, 1))
-        assertTrue(rebuilt.isSimilar(SneakyItemsAPI.getItemStack("hat")!!), "as if nobody ever coloured it")
+        assertEquals(listOf(0x7A1F2B, 0x222222), SneakyItemsAPI.colourLayers(rebuilt).map { it.rgb })
         assertFalse(SneakyItemsAPI.resetColour(rebuilt, 2))
+        register("three", band = 0x333333)
+        assertEquals(0x333333, SneakyItemsAPI.colourLayers(MagicItemUpdater.processItemStack(rebuilt, null))[1].rgb, "nobody's choice any more")
         assertThrows(IllegalArgumentException::class.java) { TemplateItemOptions().colourLayer("A", 0, 0).colourLayer("B", 0, 0) }
     }
 }

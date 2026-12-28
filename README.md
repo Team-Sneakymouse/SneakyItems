@@ -28,7 +28,7 @@ down on blocks) are [item rules](#item-rules); the items themselves live in thei
 | `SneakyItemsAPI.registerCarriedSource` / `invalidateCarried` | Count items held outside the inventory (an equipment page) as carried; see [Carried items](#carried-items) |
 | `SneakyItemsAPI.whileCarrying` / `whileHolding`, `com.sneakyitems.api.ItemWatch` / `HeldSlot` | SneakyUtils per-player timer for just the players carrying or holding an item; see [Timers while carrying or holding](#timers-while-carrying-or-holding) |
 | `WatchMembership` (the `whileCarrying` / `whileHolding` overloads that take one) | `entered` / `left` callbacks when a player joins or leaves a watch's timer |
-| `SneakyItemsAPI.colourLayers` / `setColour` / `isColourable`, `com.sneakyitems.api.ColourLayer` | Read and set the player-colourable tints a definition declares; see [Colour layers](#colour-layers) |
+| `SneakyItemsAPI.colourLayers` / `setColour` / `resetColour` / `isColourable`, `com.sneakyitems.api.ColourLayer` | Read and set the player-colourable tints a definition declares; see [Colour layers](#colour-layers) |
 | `SneakyItemsAPI.itemRules`, `ItemRules` / `ItemRuleGroup` / `ItemRuleHooks` | Carry limit, no containers, protected on the ground, drop on leave, unique serials, set down on blocks, shown on the Dashboard; see [Item rules](#item-rules) |
 
 Creative soulbound bypass: `sneakyitems.nosoulbound` **and** Creative mode.
@@ -143,7 +143,8 @@ item-sneakytoys-stim_clicky_pen:
   index) are logged and skipped; the item still registers. The `{...}` data-string form reads `colour-layers` too.
 - **API:** `colourLayers(stack)` gives each layer's `name`, `position` and current `rgb` (`0xRRGGBB`), empty when the
   stack isn't a magic item or has no layers; `setColour(stack, position, rgb)` colours one layer in place and returns
-  false when there is no such layer; `isColourable(stack)`.
+  false when there is no such layer; `resetColour(stack, position)` gives a layer its original colour back;
+  `isColourable(stack)`. A `registerTemplate` item gets layers with `TemplateItemOptions().colourLayer(name, index, rgb)`.
 - **Kept through rebuilds.** `setColour` writes the component and records the colour by layer name in the PDC key
   `sneakyitems:colour_layers` (`rrggbb:Name` strings). A rebuild from the definition (definition change, `/ms reload`,
   legacy update, the re-check queue) carries that key over and puts each recorded colour back on the layer of that

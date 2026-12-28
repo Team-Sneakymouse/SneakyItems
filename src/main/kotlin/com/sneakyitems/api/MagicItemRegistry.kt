@@ -155,6 +155,7 @@ object MagicItemRegistry {
             )
         }
         stack.itemMeta = meta
+        com.sneakyitems.util.magicitems.ColourLayers.writeDefaults(stack, options.colourLayers, options.layerDefaults)
 
         // read from a throwaway clone: the lookup caches by stack
         val data = MagicItems.getMagicItemDataFromItemStack(stack.clone())?.clone() ?: return null
@@ -163,6 +164,7 @@ object MagicItemRegistry {
             internalName,
         )
         data.ignoredAttributes.addAll(options.ignoredAttributes)
+        data.colourLayers = options.colourLayers
 
         val magicItem = MagicItem(stack, data)
         magicItem.isTemplatePreserving = true
@@ -174,13 +176,13 @@ object MagicItemRegistry {
     }
 
     /**
-     * Hash of the stamped template's bytes plus the per-copy attribute set (permanent data is in the bytes).
+     * Hash of the stamped template's bytes plus the per-copy attribute set and the colour layers (permanent data is in the bytes).
      * The bytes include the server's DataVersion, so a Minecraft/Paper data version bump changes every template
      * version and rebuilds each held copy once. Accepted: a rebuild keeps all per-copy state.
      */
     private fun templateFingerprint(stamped: ItemStack, options: TemplateItemOptions): Long {
         val bytes = java.util.Base64.getEncoder().encodeToString(stamped.serializeAsBytes())
-        val ignored = options.ignoredAttributes.map { it.name }.sorted()
+        val ignored = options.ignoredAttributes.map { it.name }.sorted() + options.colourLayers.map { "layer ${it.index} ${it.name}" }
         return com.sneakyitems.util.magicitems.DefinitionFingerprinter.fingerprintValue(
             mapOf("kind" to "template-v1", "template" to bytes, "ignored" to ignored),
         )

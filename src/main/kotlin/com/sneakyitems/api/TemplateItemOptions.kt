@@ -1,5 +1,6 @@
 package com.sneakyitems.api
 
+import com.sneakyitems.util.magicitems.ColourLayers
 import com.sneakyitems.util.magicitems.MagicItemData.MagicItemAttribute
 import java.util.Collections
 import java.util.EnumSet
@@ -11,6 +12,7 @@ import java.util.EnumSet
 class TemplateItemOptions {
     private val permanent = LinkedHashMap<String, String>()
     private val ignored = EnumSet.noneOf(MagicItemAttribute::class.java)
+    private val layers = LinkedHashMap<String, Pair<Int, Int>>()
 
     /**
      * Definition-owned value written as `<namespace>:magicspellpermanentdata_<key>` (the YAML `permanent-data:`
@@ -37,6 +39,23 @@ class TemplateItemOptions {
         ignored.add(attribute)
         return this
     }
+
+    /**
+     * A tint players may recolour, as an entry of the YAML's `colour-layers:` with `tint: custom-model-data`: entry [index]
+     * of the item's `custom_model_data` colours, called [name], [defaultRgb] (`0xRRGGBB`) until somebody picks another. The
+     * default is written onto the template.
+     */
+    fun colourLayer(name: String, index: Int, defaultRgb: Int): TemplateItemOptions {
+        require(name.isNotBlank() && name !in layers) { "a colour layer needs a name of its own, not '$name'" }
+        require(index in 0..ColourLayers.MAX_INDEX && layers.values.none { it.first == index }) { "custom_model_data colour $index is taken or out of range" }
+        layers[name] = index to (defaultRgb and 0xFFFFFF)
+        return this
+    }
+
+    internal val colourLayers: List<ColourLayers.Layer>
+        get() = layers.map { (name, at) -> ColourLayers.Layer(name, ColourLayers.Tint.CUSTOM_MODEL_DATA, at.first) }
+
+    internal val layerDefaults: List<Int> get() = layers.values.map { it.second }
 
     val permanentData: Map<String, String> get() = Collections.unmodifiableMap(LinkedHashMap(permanent))
 

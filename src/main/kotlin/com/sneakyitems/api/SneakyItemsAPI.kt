@@ -254,6 +254,16 @@ object SneakyItemsAPI {
     return ColourLayers.set(stack!!, definition, position, rgb)
   }
 
+  /**
+   * Gives layer [position] of [stack] its original colour back, in place: the definition's, as on a copy nobody coloured.
+   * False when [stack] is not a magic item or has no such layer.
+   */
+  @JvmStatic
+  fun resetColour(stack: ItemStack?, position: Int): Boolean {
+    val definition = definitionOf(stack) ?: return false
+    return ColourLayers.reset(stack!!, definition, position)
+  }
+
   private fun definitionOf(stack: ItemStack?): MagicItem? =
       keyOf(stack)?.let { MagicItems.getMagicItemByInternalName(it) }
 

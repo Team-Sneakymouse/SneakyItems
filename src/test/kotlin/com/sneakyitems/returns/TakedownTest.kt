@@ -120,6 +120,17 @@ class TakedownTest {
     }
 
     @Test
+    fun `what's added to a string after the count stays`() {
+        bulb("a", 1.0, "s1")
+        run(staff, "10")
+        bulb("b", 2.0, "s1", at = clock + 1)
+        run(staff, "confirm"); ticks()
+        assertEquals(listOf("b"), up())
+        takedown.arrived(bulb("c", 3.0, "s1", at = clock + 1)); takedown.arrived(bulb("d", 40.0, "s1")); ticks()
+        assertEquals(listOf("b", "c"), up())
+    }
+
+    @Test
     fun `the confirm is for what was shown last`() {
         bulb("a", 1.0); bulb("b", 200.0)
         run(staff, "all"); run(staff, "10"); run(staff, "confirm"); ticks()

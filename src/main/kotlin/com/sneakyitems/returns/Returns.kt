@@ -28,7 +28,7 @@ class Returns(private val plugin: Plugin, private val book: ReturnsBook, private
 
     /** What it asks and does outside; tests put their own in. */
     interface World {
-        /** Whom [p] can take things for: the character they play, then the account. Empty while that's not settled. */
+        /** Whom [p] can take things for: the character they play (whose bag it is), then the account. Empty while that's not settled. */
         fun owners(p: Player): List<String>
         /** Why nothing may go into [p]'s bag now, or null. */
         fun busy(p: Player): String?
@@ -87,7 +87,7 @@ class Returns(private val plugin: Plugin, private val book: ReturnsBook, private
         // leaving, and switching character, saves the bag
         for (id in given.toList()) {
             val batch = batches[id] ?: continue
-            if (id !in working && online.none { batch.owner in world.owners(it) }) finish(batch, null)
+            if (id !in working && online.none { world.owners(it).firstOrNull() == batch.bag }) finish(batch, null)
         }
     }
 
@@ -102,6 +102,8 @@ class Returns(private val plugin: Plugin, private val book: ReturnsBook, private
             val batch = book.handing(owner)
             when {
                 batch == null -> continue
+                // into another character's bag (the account owns it): only that bag tells whether it arrived
+                batch.bag != owners.first() -> continue
                 batch.id in working -> return
                 batch.id in given -> { if (seconds % SAVE_AGAIN == 0L) save(p, batch); return }
                 // before a crash
@@ -118,7 +120,7 @@ class Returns(private val plugin: Plugin, private val book: ReturnsBook, private
             guest.swept = true
             if (owners.any(book::served)) unmark(p) { !book.isHanding(it) }
         }
-        val owner = owners.firstOrNull { o -> book.owed(o).keys.any { it !in unknown || seconds % UNKNOWN_AGAIN == 0L } } ?: return
+        val owner = owners.firstOrNull { o -> book.handing(o) == null && book.owed(o).keys.any { it !in unknown || seconds % UNKNOWN_AGAIN == 0L } } ?: return
         if (world.busy(p) == null) hand(p, guest, owner)
     }
 
@@ -155,12 +157,12 @@ class Returns(private val plugin: Plugin, private val book: ReturnsBook, private
         if (items.isEmpty()) return
         val id = UUID.randomUUID().toString()
         working += id
-        val written = book.hand(id, owner, items)
+        val written = book.hand(id, owner, guest.owners.first(), items)
         val batch = book.handing(owner)!!
         after(written) { e ->
             working -= id
             val slots = if (p.isOnline) free(p) else emptyList()
-            if (e != null || owner !in world.owners(p) || world.busy(p) != null || slots.size < stacks.size) {
+            if (e != null || world.owners(p) != guest.owners || world.busy(p) != null || slots.size < stacks.size) {
                 if (e != null) failed("a batch", e)
                 after(book.back(batch)) { it?.let { x -> failed("a batch that goes back", x) } }
                 return@after

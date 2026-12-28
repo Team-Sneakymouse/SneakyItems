@@ -19,7 +19,7 @@ import java.util.concurrent.RejectedExecutionException
  * [file] is a journal that is only ever added to, one event a line, fields apart by tabs:
  * - `C piece owner item amount`: the piece is about to be taken down and is owed
  * - `D piece`: it wasn't taken down after all
- * - `H batch owner item amount [item amount ...]`: these are being put into the owner's bag
+ * - `H batch owner bag item amount [item amount ...]`: these are being put into the bag of the character [Batch.bag]
  * - `T batch`: they are in the bag, and the bag is saved
  * - `B batch`: they aren't in it, and are owed again
  *
@@ -29,7 +29,8 @@ import java.util.concurrent.RejectedExecutionException
  */
 class ReturnsBook(private val file: Path, private val io: Executor, private val problem: (String) -> Unit) {
 
-    class Batch(val id: String, val owner: String, val items: Map<String, Int>)
+    /** [bag]: the character whose bag it goes into. For what an account owns that can be any of its characters. */
+    class Batch(val id: String, val owner: String, val bag: String, val items: Map<String, Int>)
 
     /** Written down, but not taken down yet. */
     private val claimed = HashMap<String, Owed>()
@@ -54,7 +55,7 @@ class ReturnsBook(private val file: Path, private val io: Executor, private val 
                 when (f[0]) {
                     "C" -> claims[f[1]] = Owed(f[1], f[2], f[3], f[4].toInt())
                     "D" -> claims.remove(f[1])
-                    "H" -> batches[f[1]] = Batch(f[1], f[2], f.drop(3).chunked(2).associate { it[0] to it[1].toInt() })
+                    "H" -> batches[f[1]] = Batch(f[1], f[2], f[3], f.drop(4).chunked(2).associate { it[0] to it[1].toInt() })
                     "T" -> {
                         val b = requireNotNull(batches.remove(f[1])) { "no such batch" }
                         served += b.owner
@@ -114,13 +115,13 @@ class ReturnsBook(private val file: Path, private val io: Executor, private val 
     fun things(): Int = owed.values.sumOf { it.values.sum() } + handing.values.sumOf { it.items.values.sum() }
 
     /** [items] of what [owner] is owed go into the batch [id]. The bag may be touched once that's done. */
-    fun hand(id: String, owner: String, items: Map<String, Int>): CompletableFuture<Void> {
+    fun hand(id: String, owner: String, bag: String, items: Map<String, Int>): CompletableFuture<Void> {
         val mine = owed(owner)
         require(items.isNotEmpty() && items.all { (i, n) -> n > 0 && n <= (mine[i] ?: 0) }) { "more than $owner is owed" }
-        handing[id] = Batch(id, owner, items)
+        handing[id] = Batch(id, owner, bag, items)
         served += owner
         items.forEach { (i, n) -> add(owner, i, -n) }
-        return write(listOf("H\t$id\t$owner\t" + items.entries.joinToString("\t") { "${it.key}\t${it.value}" }))
+        return write(listOf("H\t$id\t$owner\t$bag\t" + items.entries.joinToString("\t") { "${it.key}\t${it.value}" }))
     }
 
     /** Writes down that [batch] is in its owner's saved bag. It's over with [finished], once that's done. */

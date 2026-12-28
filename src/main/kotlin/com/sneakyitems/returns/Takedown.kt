@@ -175,7 +175,7 @@ class Takedown @JvmOverloads constructor(
         val all = source.loaded().filter { it.stands() }
         if (order.world == null) return all.filter { covers(order, it) }
         all.forEach { t -> t.group()?.let { if (covers(order, t)) order.groups += it } }
-        return all.filter { t -> t.group()?.let { it in order.groups } ?: covers(order, t) }
+        return all.filter { t -> t.group()?.let { it in order.groups && t.placedAt() <= order.at } ?: covers(order, t) }
     }
 
     private fun covers(order: TakedownOrder, t: TakedownThing) = t.location().let { order.covers(it.world.name, it.x, it.y, it.z, t.placedAt()) }
@@ -188,6 +188,7 @@ class Takedown @JvmOverloads constructor(
             var wider = false
             for (t in new) {
                 val group = t.group()
+                if (t.placedAt() > order.at) continue
                 if (group != null && group in order.groups) queue[t.key()] = t
                 else if (covers(order, t)) {
                     queue[t.key()] = t
@@ -195,7 +196,7 @@ class Takedown @JvmOverloads constructor(
                 }
             }
             if (wider) {
-                source.loaded().forEach { t -> if (t.group().let { it != null && it in order.groups }) queue[t.key()] = t }
+                source.loaded().forEach { t -> if (t.placedAt() <= order.at && t.group().let { it != null && it in order.groups }) queue[t.key()] = t }
                 save()
             }
         }

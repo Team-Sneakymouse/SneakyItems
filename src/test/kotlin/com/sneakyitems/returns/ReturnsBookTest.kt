@@ -59,9 +59,9 @@ class ReturnsBookTest {
     fun `a batch is owed no more while it's handed out, and comes back only when it didn't arrive`() {
         val b = open()
         b.take(Owed("p1", "ann", "bulb", 5))
-        b.hand("h1", "ann", mapOf("bulb" to 3)).join()
+        b.hand("h1", "ann", "ann", mapOf("bulb" to 3)).join()
         assertEquals(mapOf("bulb" to 2), b.owed("ann"))
-        assertThrows(IllegalArgumentException::class.java) { b.hand("h2", "ann", mapOf("bulb" to 3)) }
+        assertThrows(IllegalArgumentException::class.java) { b.hand("h2", "ann", "ann", mapOf("bulb" to 3)) }
 
         val crashed = open()
         assertEquals("h1", crashed.handing("ann")!!.id)
@@ -70,7 +70,7 @@ class ReturnsBookTest {
         assertEquals(mapOf("bulb" to 5), crashed.owed("ann"))
         assertEquals(mapOf("bulb" to 5), open().owed("ann"))
 
-        crashed.hand("h3", "ann", mapOf("bulb" to 5)).join()
+        crashed.hand("h3", "ann", "ann", mapOf("bulb" to 5)).join()
         crashed.taken(crashed.handing("ann")!!).join()
         val after = open()
         assertTrue(after.owed("ann").isEmpty())

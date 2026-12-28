@@ -106,6 +106,28 @@ class ReturnsTest {
     }
 
     @Test
+    fun `after a crash only the character who got the account's things can say so`() {
+        saving = { CompletableFuture<Any>() }
+        owe("bulb", 3, ann.uniqueId.toString())
+        seconds()
+        assertEquals(3, has(Material.PAPER))
+        val bagOfA = ann.inventory.contents
+        // their bag was saved, that it was isn't written down; the other character comes first
+        saving = { CompletableFuture.completedFuture(null) }
+        start()
+        ann.inventory.clear()
+        plays[ann] = "char-b"
+        seconds()
+        assertEquals(0, has(Material.PAPER))
+        plays[ann] = "char-a"
+        ann.inventory.contents = bagOfA
+        seconds()
+        assertEquals(3, has(Material.PAPER))
+        assertEquals(0, marked())
+        assertEquals(0, book.things())
+    }
+
+    @Test
     fun `a full bag loses nothing and drops nothing`() {
         fill()
         owe("bulb", 200)

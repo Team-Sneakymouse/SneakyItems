@@ -14,7 +14,6 @@ import org.bukkit.persistence.PersistentDataType;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.sneakyitems.service.RetiredItems;
 import com.sneakyitems.util.DataUtil;
 import com.sneakyitems.util.magicitems.MagicItemData.MagicItemAttribute;
 import com.sneakyitems.util.performance.PerformanceDiagnostics;

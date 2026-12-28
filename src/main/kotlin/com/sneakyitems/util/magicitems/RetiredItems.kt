@@ -1,16 +1,13 @@
-package com.sneakyitems.service
+package com.sneakyitems.util.magicitems
 
-import com.sneakyitems.util.magicitems.MagicItemBehaviorKeys
-import com.sneakyitems.util.magicitems.MagicItemTagging
-import com.sneakyitems.util.magicitems.MagicItems
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 import java.util.function.UnaryOperator
 
 /**
- * Items and models that are gone, and what took their place: `SneakyItemsAPI.registerRetiredItem` and
- * `registerRetiredModel`. The updater asks it for every stack it checks, so copies in inventories, opened chests and
+ * Items and models that are gone, and what took their place: `SneakyItemsAPI.registerRetiredItems` and
+ * `registerRetiredModels`. The updater asks it for every stack it checks, so copies in inventories, opened chests and
  * loaded entities follow. By owner; an owner's entries go with its definitions.
  */
 object RetiredItems {

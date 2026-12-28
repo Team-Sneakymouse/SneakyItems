@@ -5,7 +5,7 @@ import com.sneakyitems.events.SneakyItemsLoadedEvent
 import com.sneakyitems.service.DefinitionChangeTracker
 import com.sneakyitems.service.RecheckFilter
 import com.sneakyitems.service.RecheckQueue
-import com.sneakyitems.service.RetiredItems
+import com.sneakyitems.util.magicitems.RetiredItems
 import com.sneakyitems.util.magicitems.MagicItemBehaviorKeys
 import com.sneakyitems.util.magicitems.MagicItemTagging
 import com.sneakyitems.util.magicitems.MagicItemUpdater

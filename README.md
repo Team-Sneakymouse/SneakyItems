@@ -109,7 +109,8 @@ When items or models are taken out for good:
 - **Items** (`registerRetiredItems(owner, mapOf("hat-old" to "hat-new"))`): copies of an item nobody registers any more
   become the other item.
 - **Models** (`registerRetiredModels(owner, mapOf(oldModel to function))`): whatever still has a model that left the pack
-  (CraftEngine items, items players made) goes through the function, which gives it another. Framed items too.
+  (CraftEngine items, items players made) goes through the function, which gives it another. Item frames with
+  a retired item or model in them are re-checked on load as well; other framed items are left alone.
 
 `clearOwner` drops an owner's mappings with its definitions (so register both again on reload); the YAML file's
 mappings and the `legacy-tags on|off` switch are separate and unaffected.

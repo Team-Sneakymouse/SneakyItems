@@ -2,7 +2,7 @@ package com.sneakyitems.api
 
 import com.sneakyitems.SneakyItems
 import com.sneakyitems.service.Contraband
-import com.sneakyitems.service.RetiredItems
+import com.sneakyitems.util.magicitems.RetiredItems
 import com.sneakyitems.util.magicitems.ColourLayers
 import com.sneakyitems.util.magicitems.MagicItem
 import com.sneakyitems.util.magicitems.MagicItemData

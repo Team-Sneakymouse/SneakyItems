@@ -38,7 +38,6 @@ import net.sneakycharactermanager.paper.handlers.character.LoadCharacterEvent;
 import org.jetbrains.annotations.Nullable;
 
 import com.sneakyitems.platform.SneakyItemsPlatform;
-import com.sneakyitems.service.RetiredItems;
 import com.sneakyitems.api.SneakyItemsHooks;
 import com.sneakyutils.util.io.AtomicFiles;
 import com.sneakyitems.util.compat.CompatBasics;
@@ -305,7 +304,7 @@ public class MagicItemUpdater {
         }
 
         // last, so a definition that still names a retired model doesn't bring it back
-        return includeLegacy && stack != null ? RetiredItems.replaceModel(stack) : stack;
+        return stack != null ? RetiredItems.replaceModel(stack) : stack;
     }
 
     /**

@@ -114,4 +114,27 @@ class RetiredItemsTest {
         assertSame(stack, MagicItemUpdater.processItemStack(stack, null))
         assertNull(SneakyItemsAPI.keyOf(stack))
     }
+
+    @Test
+    fun `a check for changed definitions only doesn't leave a retired model either`() {
+        SneakyItemsPlatform.setEnableUpdateItemData(true)
+        SneakyItemsAPI.registerTemplate(plugin, "magicspells", "summoned", hat(old, "Summoned"))
+        swapModel()
+        assertEquals(new, MagicItemUpdater.processItemStack(hat(old, "Older", "summoned"), null, false).itemMeta.itemModel)
+    }
+
+    @Test
+    fun `a framed item is only touched when it is retired`() {
+        SneakyItemsPlatform.setEnableUpdateItemData(true)
+        SneakyItemsAPI.registerTemplate(plugin, "magicspells", "hat-new", hat(new, "New"))
+        swapModel()
+        val world = server.addSimpleWorld("frames")
+        fun framed(stack: ItemStack) = world.spawn(world.spawnLocation, org.bukkit.entity.ItemFrame::class.java).apply { setItem(stack, false) }
+        val retired = framed(hat(old, "Framed"))
+        val outdated = framed(hat(NamespacedKey("lom", "older"), "Outdated", "hat-new"))
+        plugin.recheck.queueAllLoaded(com.sneakyitems.service.RecheckFilter.All)
+        server.scheduler.performTicks(com.sneakyitems.api.MagicItemRegistry.changes.settleTicks + 10L)
+        assertEquals(new, retired.item.itemMeta.itemModel)
+        assertEquals(Component.text("Outdated"), outdated.item.itemMeta.itemName())
+    }
 }

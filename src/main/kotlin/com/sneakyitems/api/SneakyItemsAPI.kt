@@ -2,6 +2,7 @@ package com.sneakyitems.api
 
 import com.sneakyitems.SneakyItems
 import com.sneakyitems.service.Contraband
+import com.sneakyitems.util.magicitems.RetiredItems
 import com.sneakyitems.util.magicitems.ColourLayers
 import com.sneakyitems.util.magicitems.MagicItem
 import com.sneakyitems.util.magicitems.MagicItemData
@@ -105,6 +106,24 @@ object SneakyItemsAPI {
     MagicItemTagging.add(MagicItemRegistry.legacyOwner(owner), MagicItemTagging.TagMapping(internalName, data, item))
     return true
   }
+
+  /**
+   * Says that magic items are gone and which took their place ([renamed]: old name to new name). A stack with an old name
+   * that nobody registers any more becomes the new item the next time the updater sees it, keeping its amount and
+   * per-copy data. Register the new items too: until they are there the stack is left alone. Cleared by [clearOwner].
+   */
+  @JvmStatic
+  fun registerRetiredItems(owner: Plugin, renamed: Map<String, String>) =
+      RetiredItems.addNames(MagicItemRegistry.legacyOwner(owner), renamed)
+
+  /**
+   * Says that item models are gone from the pack, for stacks that aren't (only) this plugin's magic items: CraftEngine
+   * items, items players made with that look. Whatever still has one of the models after the updater's other work is
+   * given to its function as a copy to change, which must set another item model. Cleared by [clearOwner].
+   */
+  @JvmStatic
+  fun registerRetiredModels(owner: Plugin, replaced: Map<NamespacedKey, java.util.function.UnaryOperator<ItemStack>>) =
+      RetiredItems.addModels(MagicItemRegistry.legacyOwner(owner), replaced)
 
   @JvmStatic
   fun getByInternalName(name: String): MagicItem? = MagicItems.getMagicItemByInternalName(name)

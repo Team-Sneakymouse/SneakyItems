@@ -189,6 +189,7 @@ object MagicItemRegistry {
     @JvmStatic
     fun clearOwner(owner: Plugin) {
         com.sneakyitems.util.magicitems.MagicItemTagging.unregisterAll(legacyOwner(owner))
+        com.sneakyitems.util.magicitems.RetiredItems.removeOwner(legacyOwner(owner))
         val names = defsByOwner.remove(owner) ?: return
         namespaceByOwner.remove(owner)
         val map = MagicItems.getMagicItems()

@@ -43,6 +43,11 @@ public final class MagicItemTagging {
 
 	private static final java.util.concurrent.atomic.AtomicLong revision = new java.util.concurrent.atomic.AtomicLong();
 
+	/** Something the updater maps old stacks by has changed: everything loaded is checked again. */
+	public static void mappingsChanged() {
+		revision.incrementAndGet();
+	}
+
 	/** Changes to legacy mappings require a full legacy-aware recheck, not definition-only work. */
 	public static long revision() {
 		return revision.get();
@@ -118,7 +123,7 @@ public final class MagicItemTagging {
 	}
 
 	public static boolean hasMappings() {
-		return !REGISTRY.isEmpty() || !keyMappings.isEmpty();
+		return !REGISTRY.isEmpty() || !keyMappings.isEmpty() || !RetiredItems.isEmpty();
 	}
 
 	/** Registered mappings across owners (a level for diagnostics). */

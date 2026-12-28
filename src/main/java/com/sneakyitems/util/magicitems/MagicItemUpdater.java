@@ -251,6 +251,9 @@ public class MagicItemUpdater {
             return null;
 
         PerformanceDiagnostics.count("items.processed");
+        ItemStack renamed = includeLegacy ? RetiredItems.rename(itemStack) : itemStack;
+        boolean wasRenamed = renamed != itemStack;
+        itemStack = renamed;
         boolean timed = containerDepth == 0;
         // One section per item: each item is checked against every legacy mapping (about 1.5k), so the item, not a
         // single lookup, is the unit of work (a section costs ~40 ns while recording). Ended on every path: this is
@@ -266,7 +269,7 @@ public class MagicItemUpdater {
         ItemStack stack = tagResult.stack();
         boolean tagged = tagResult.tagged();
 
-        if (tagged || SneakyItemsPlatform.enableUpdateItemData()) {
+        if (tagged || wasRenamed || SneakyItemsPlatform.enableUpdateItemData()) {
             long update = timed ? PerformanceDiagnostics.start() : 0;
             try {
                 ItemStack updated = updateMagicItemItemStackIfNeeded(stack, includeLegacy);
@@ -300,7 +303,8 @@ public class MagicItemUpdater {
                 return null;
         }
 
-        return stack;
+        // last, so a definition that still names a retired model doesn't bring it back
+        return stack != null ? RetiredItems.replaceModel(stack) : stack;
     }
 
     /**

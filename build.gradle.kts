@@ -294,6 +294,7 @@ tasks {
 
     test {
         useJUnitPlatform()
+        testLogging { events("skipped", "failed") }
     }
 
     val publishPreflight by registering(Exec::class) {

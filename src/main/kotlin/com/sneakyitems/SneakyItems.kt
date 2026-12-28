@@ -9,6 +9,8 @@ import com.sneakyitems.listener.ItemRecheckService
 import com.sneakyitems.listener.MagicItemClickListener
 import com.sneakyitems.listener.OwnerDefinitionCleanupListener
 import com.sneakyitems.platform.SneakyItemsPlatform
+import com.sneakyitems.returns.Returns
+import com.sneakyitems.returns.ReturnsBook
 import com.sneakyitems.service.CarriedItemIndex
 import com.sneakyitems.service.HeldItemIndex
 import com.sneakyitems.service.ItemRulesService
@@ -27,6 +29,8 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import org.bukkit.Bukkit
 import org.bukkit.event.HandlerList
 import org.bukkit.plugin.java.JavaPlugin
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 open class SneakyItems : JavaPlugin() {
 
@@ -60,6 +64,11 @@ open class SneakyItems : JavaPlugin() {
     /** `SneakyItemsAPI.itemRules` groups (carry limit, no containers, unique serials, placing...). */
     internal val rules = ItemRulesService(this) { runCatching { SneakyUtils.getTriggers() }.getOrNull() }
 
+    /** Gives players back what was taken down for them (`com.sneakyitems.returns`). */
+    lateinit var returns: Returns
+        private set
+    private val returnsIo = Executors.newSingleThreadExecutor { Thread(it, "SneakyItems returns").apply { isDaemon = true } }
+
     override fun onLoad() {
         instance = this
         SneakyItemsPlatform.init(this)
@@ -69,6 +78,9 @@ open class SneakyItems : JavaPlugin() {
         saveDefaultConfig()
         LegacyItemTagMappings.ensureDataFile(this)
         reloadPlugin()
+        val book = ReturnsBook(dataFolder.toPath().resolve("data/returns.log"), returnsIo) { logger.warning(it) }
+        returns = Returns(this, book, Returns.Server)
+        server.scheduler.runTaskTimer(this, Runnable { returns.pass() }, 20L, 20L)
         lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
             event.registrar().register(
                 SneakyItemsCommand(this).create(),
@@ -99,6 +111,9 @@ open class SneakyItems : JavaPlugin() {
     }
 
     override fun onDisable() {
+        if (::returns.isInitialized) returns.close()
+        returnsIo.shutdown()
+        if (!returnsIo.awaitTermination(10, TimeUnit.SECONDS)) logger.severe("Returned items: the last changes took too long to write.")
         recheck.stop()
         watches.clear()
         rules.clear()

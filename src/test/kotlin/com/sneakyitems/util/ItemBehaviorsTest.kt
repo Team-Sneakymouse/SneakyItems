@@ -132,7 +132,7 @@ class ItemBehaviorsTest {
         server.pluginManager.callEvent(org.bukkit.event.server.PluginEnableEvent(scm))
         val player = server.addPlayer()
         val event = net.sneakycharactermanager.paper.handlers.character.LoadCharacterEvent(
-            player, false, "char-uuid", "Name", "skin", false, "",
+            player, false, "char-uuid", "Name", "skin", false,
         )
         server.pluginManager.callEvent(event)
         val item = ItemStack(Material.STONE)
@@ -189,7 +189,7 @@ class ItemBehaviorsTest {
         item.itemMeta = meta
         player.inventory.setItem(0, item)
         fun loadEvent() = net.sneakycharactermanager.paper.handlers.character.LoadCharacterEvent(
-            player, false, "char-uuid", "Name", "skin", false, "",
+            player, false, "char-uuid", "Name", "skin", false,
         )
         val cancelled = loadEvent().also { it.isCancelled = true }
         server.pluginManager.callEvent(cancelled)

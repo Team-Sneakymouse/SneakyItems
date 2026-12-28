@@ -129,7 +129,8 @@ object SneakyItemsAPI {
   fun getByInternalName(name: String): MagicItem? = MagicItems.getMagicItemByInternalName(name)
 
   @JvmStatic
-  fun getItemStack(name: String): ItemStack? = MagicItems.getItemByInternalName(name)
+  fun getItemStack(name: String): ItemStack? =
+      MagicItems.getItemByInternalName(name)?.let(RetiredItems::replaceModel)
 
   @JvmStatic
   fun getDataFromStack(stack: ItemStack?): MagicItemData? = MagicItems.getMagicItemDataFromItemStack(stack)

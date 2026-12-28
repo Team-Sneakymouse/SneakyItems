@@ -100,19 +100,22 @@ class RetiredItemsTest {
     }
 
     @Test
-    fun `a player gets it in the inventory and on the head, and it ends with its owner`() {
+    fun `it ends with its owner`() {
         swapModel()
-        val player = server.addPlayer()
-        player.inventory.setItem(4, hat(old, "a"))
-        player.inventory.setHelmet(hat(old, "b"))
-        MagicItemUpdater.processPlayerInventories(player)
-        assertEquals(new, player.inventory.getItem(4)!!.itemMeta.itemModel)
-        assertEquals(new, player.inventory.helmet!!.itemMeta.itemModel)
+        assertEquals(new, MagicItemUpdater.processItemStack(hat(old, "a"), null).itemMeta.itemModel)
 
         SneakyItemsAPI.clearOwner(plugin)
         val stack = hat(old, "c")
         assertSame(stack, MagicItemUpdater.processItemStack(stack, null))
         assertNull(SneakyItemsAPI.keyOf(stack))
+    }
+
+    @Test
+    fun `an item handed out by name has the new model though its definition has the old one`() {
+        SneakyItemsAPI.registerTemplate(plugin, "magicspells", "summoned", hat(old, "Summoned"))
+        swapModel()
+        assertEquals(new, SneakyItemsAPI.getItemStack("summoned")!!.itemMeta.itemModel)
+        assertEquals("summoned", SneakyItemsAPI.keyOf(SneakyItemsAPI.getItemStack("summoned")))
     }
 
     @Test

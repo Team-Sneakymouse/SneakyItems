@@ -5,6 +5,7 @@ import com.sneakyitems.events.SneakyItemsLoadedEvent
 import com.sneakyitems.service.DefinitionChangeTracker
 import com.sneakyitems.service.RecheckFilter
 import com.sneakyitems.service.RecheckQueue
+import com.sneakyitems.service.RetiredItems
 import com.sneakyitems.util.magicitems.MagicItemBehaviorKeys
 import com.sneakyitems.util.magicitems.MagicItemTagging
 import com.sneakyitems.util.magicitems.MagicItemUpdater
@@ -14,6 +15,7 @@ import org.bukkit.Bukkit
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Item
 import org.bukkit.entity.ItemDisplay
+import org.bukkit.entity.ItemFrame
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -84,7 +86,7 @@ open class ItemRecheckService(
         if (!MagicItemUpdater.shouldProcessItems()) return
         if (filter == RecheckFilter.All && includeLegacy) firstDefinitionRecheck = false
         for (world in Bukkit.getWorlds()) {
-            for (entity in world.getEntitiesByClasses(Item::class.java, ItemDisplay::class.java, LivingEntity::class.java)) {
+            for (entity in world.getEntitiesByClasses(Item::class.java, ItemDisplay::class.java, ItemFrame::class.java, LivingEntity::class.java)) {
                 if (holdsItems(entity)) entities.add(entity.uniqueId, filter, includeLegacy)
             }
         }
@@ -144,8 +146,11 @@ open class ItemRecheckService(
         val stack = when (entity) {
             is Item -> entity.itemStack
             is ItemDisplay -> entity.itemStack
+            is ItemFrame -> entity.item
             else -> return
         }
+        // a framed item is updated when it's taken out; only a look that is gone can't wait
+        if (entity is ItemFrame && !RetiredItems.isRetired(stack)) return
         if (!shouldCheck(stack, filter)) {
             PerformanceDiagnostics.count("recheck.entities-filtered")
             return
@@ -156,6 +161,7 @@ open class ItemRecheckService(
         when (entity) {
             is Item -> entity.itemStack = updated
             is ItemDisplay -> entity.setItemStack(updated)
+            is ItemFrame -> entity.setItem(updated, false)
         }
     }
 
@@ -178,6 +184,7 @@ open class ItemRecheckService(
          */
         private fun holdsItems(entity: Entity): Boolean = when (entity) {
             is Item, is ItemDisplay -> true
+            is ItemFrame -> RetiredItems.isRetired(entity.item)
             is Player if !entity.hasMetadata(NPC_METADATA) -> false
             is LivingEntity -> {
                 val equipment = entity.equipment

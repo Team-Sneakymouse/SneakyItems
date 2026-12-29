@@ -108,7 +108,7 @@ Run `./gradlew check` before finishing. Do not rely on `./gradlew runServer` as 
 
 MockBukkit lifecycle in every MockBukkit test class:
 
-- `@BeforeEach`: `MockBukkit.mock()`
+- `@BeforeEach`: `MockBukkit.mock()`, or `TestServer.mock()` when another plugin disables in the test (without it the test is skipped)
 - `@AfterEach`: `MockBukkit.unmock()`
 
 Failing tests are not acceptable. A skipped test does not demonstrate the behavior it skips. If MockBukkit lacks a needed API, use another suitable check and report the evidence gap.

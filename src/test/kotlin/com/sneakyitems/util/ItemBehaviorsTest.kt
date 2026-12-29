@@ -1,5 +1,6 @@
 package com.sneakyitems.util
 
+import com.sneakyitems.TestServer
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.block.BlockFace
@@ -17,7 +18,7 @@ import org.mockbukkit.mockbukkit.MockBukkit
 import java.util.UUID
 
 class ItemBehaviorsTest {
-    @BeforeEach fun setup() { MockBukkit.mock() }
+    @BeforeEach fun setup() { TestServer.mock() }
     @AfterEach fun cleanup() { MockBukkit.unmock() }
 
     @Test fun `expiration uses literal long milliseconds and preserves existing deadline`() {

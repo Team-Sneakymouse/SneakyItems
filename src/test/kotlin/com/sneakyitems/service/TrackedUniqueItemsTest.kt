@@ -1,5 +1,6 @@
 package com.sneakyitems.service
 
+import com.sneakyitems.TestServer
 import com.sneakyitems.SneakyItems
 import com.sneakyitems.api.ItemRuleGroup
 import com.sneakyitems.api.ItemRules
@@ -34,7 +35,7 @@ class TrackedUniqueItemsTest {
 
   @BeforeEach
   fun setup() {
-    server = MockBukkit.mock()
+    server = TestServer.mock()
     world = server.addSimpleWorld("world")
     MockBukkit.load(SneakyUtils::class.java)
     MockBukkit.load(SneakyItems::class.java)

@@ -1,5 +1,6 @@
 package com.sneakyitems.service
 
+import com.sneakyitems.TestServer
 import com.sneakyitems.SneakyItems
 import com.sneakyitems.api.HeldSlot
 import com.sneakyitems.api.ItemRuleGroup
@@ -58,7 +59,7 @@ class ItemRulesServiceTest {
 
   @BeforeEach
   fun setup() {
-    server = MockBukkit.mock()
+    server = TestServer.mock()
     world = server.addSimpleWorld("world")
     MockBukkit.load(SneakyUtils::class.java)
     plugin = MockBukkit.load(SneakyItems::class.java)

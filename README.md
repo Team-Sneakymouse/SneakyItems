@@ -113,7 +113,8 @@ When items or models are taken out for good:
   a retired item or model in them are re-checked on load as well; other framed items are left alone.
 
 `clearOwner` drops an owner's mappings with its definitions (so register both again on reload); the YAML file's
-mappings and the `legacy-tags on|off` switch are separate and unaffected.
+mappings and the `legacy-tags on|off` switch are separate and unaffected. It runs by itself when an owner disables,
+except while the server stops, so an owner can still make its items in `onDisable`.
 
 ### Colour layers
 

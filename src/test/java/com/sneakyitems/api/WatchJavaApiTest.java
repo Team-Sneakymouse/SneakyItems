@@ -3,6 +3,7 @@ package com.sneakyitems.api;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sneakyitems.TestServer;
 import com.sneakyitems.SneakyItems;
 import com.sneakyutils.SneakyUtils;
 import com.sneakyutils.triggers.PlayerTimerOptions;
@@ -20,7 +21,7 @@ class WatchJavaApiTest {
 
 	@BeforeEach
 	void setup() {
-		MockBukkit.mock();
+		TestServer.mock();
 		MockBukkit.load(SneakyUtils.class);
 		MockBukkit.load(SneakyItems.class);
 		owner = MockBukkit.createMockPlugin("JavaConsumer");

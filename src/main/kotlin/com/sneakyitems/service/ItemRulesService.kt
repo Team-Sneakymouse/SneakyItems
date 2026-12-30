@@ -455,7 +455,7 @@ class ItemRulesService(private val plugin: Plugin, private val triggers: () -> T
     }
   }
 
-  @EventHandler(priority = EventPriority.HIGHEST)
+  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   fun onDeath(e: PlayerDeathEvent) {
     if (byItem.isEmpty()) return
     val leaving = { s: ItemStack? -> groupOf(s)?.rules?.dropOnLeave == true }

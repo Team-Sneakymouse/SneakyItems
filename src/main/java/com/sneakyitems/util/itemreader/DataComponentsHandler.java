@@ -21,6 +21,7 @@ import com.sneakyitems.util.magicitems.ItemComponentValues;
 import com.sneakyitems.util.magicitems.MagicItemData;
 
 import static com.sneakyitems.util.magicitems.MagicItemData.MagicItemAttribute.*;
+import java.util.regex.Pattern;
 
 /**
  * First-class modern item data components (item_model, rarity, food, …)
@@ -137,6 +138,17 @@ public class DataComponentsHandler {
 		}
 	}
 
+	private static final Pattern SILENT_SOUND = Pattern.compile(
+		"(?<![\\w:.])([\"']?)(sound|equip_sound|shearing_sound|block_sound|disabled_sound|hit_sound|sound_event|break_sound)\\1(\\s*[:=]\\s*)([\"']?)(?:minecraft:)?intentionally_empty\\4(?![\\w:.])");
+
+	/**
+	 * Names the silent sound in a components string by its id, as a resource pack's own is: 26.4 doesn't have minecraft:intentionally_empty any
+	 * more. SneakyUtils does the same to items saved before 26.4, so both stack.
+	 */
+	static String silentSoundById(String components) {
+		return SILENT_SOUND.matcher(components).replaceAll("$2$3{sound_id:\"minecraft:intentionally_empty\"}");
+	}
+
 	/**
 	 * Applies a raw Minecraft item-components string (give-argument syntax) onto the stack.
 	 * Example: {@code [item_model="foo:bar",rarity=epic]} or {@code item_model="foo:bar"}.
@@ -153,7 +165,14 @@ public class DataComponentsHandler {
 
 		String itemAsString = item.getType().getKey() + trimmed;
 		try {
-			ItemStack parsed = Bukkit.getItemFactory().createItemStack(itemAsString);
+			ItemStack parsed;
+			try {
+				parsed = Bukkit.getItemFactory().createItemStack(itemAsString);
+			} catch (IllegalArgumentException e) {
+				String byId = item.getType().getKey() + silentSoundById(trimmed);
+				if (byId.equals(itemAsString)) throw e;
+				parsed = Bukkit.getItemFactory().createItemStack(byId);
+			}
 			// only what the string sets: copyDataFrom also copies the type's own defaults, which would put the plain
 			// model, an empty lore and the default stack size back over what the definition already set
 			item.copyDataFrom(parsed, parsed::isDataOverridden);
